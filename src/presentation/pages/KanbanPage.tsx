@@ -13,7 +13,7 @@ import {
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMembers, useProjects, useSubtasks, useTags, useTasks, useUpdateTaskStatus } from '../../application'
-import { APP_ROUTE_PATHS, TASK_PRIORITY_LABELS } from '../../shared/constants'
+import { APP_ROUTE_PATHS, KANBAN_COLUMNS, TASK_PRIORITY_LABELS } from '../../shared/constants'
 import { requiresTaskCompletionConfirmation, type TaskStatus } from '../../domain'
 import { ConfirmDialog, useToast } from '../feedback'
 import {
@@ -180,9 +180,13 @@ export const KanbanPage = () => {
   const closeInteraction = () => setInteraction(null)
 
   const runStatusUpdate = async (taskId: string, projectId: string, status: TaskStatus) => {
-    await updateTaskStatus.mutateAsync({ projectId, status, taskId })
-    toast.success('Task status updated.')
-    closeInteraction()
+    try {
+      await updateTaskStatus.mutateAsync({ projectId, status, taskId })
+      toast.success('Task status updated.')
+      closeInteraction()
+    } catch {
+      toast.error('Unable to update task status.')
+    }
   }
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -196,7 +200,11 @@ export const KanbanPage = () => {
   const handleDragEnd = async (event: DragEndEvent) => {
     setActiveId(null)
     const taskId = String(event.active.id)
-    const status = event.over?.id as TaskStatus | undefined
+    const destinationId = event.over?.id
+    const status =
+      typeof destinationId === 'string' && KANBAN_COLUMNS.some((column) => column.status === destinationId)
+        ? (destinationId as TaskStatus)
+        : undefined
     const task = tasks.find((currentTask) => currentTask.id === taskId)
 
     if (task === undefined || status === undefined || task.status === status) {

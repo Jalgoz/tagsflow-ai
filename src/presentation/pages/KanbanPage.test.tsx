@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import type { DragEndEvent } from '@dnd-kit/core'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -44,18 +44,21 @@ vi.mock('@dnd-kit/core', async (importOriginal) => {
     children: ReactNode
     onDragEnd?: (event: DragEndEvent) => void
   }
+  const triggerDragEnd = (onDragEnd: MockDndContextProps['onDragEnd'], destination: string | null) => {
+    onDragEnd?.({
+      active: { id: 'task-1' },
+      over: destination === null ? null : { id: destination },
+    } as DragEndEvent)
+  }
   return {
     ...actual,
     DndContext: ({ children, onDragEnd }: MockDndContextProps) => (
-      <div
-        data-testid="mock-dnd-context"
-        onDragEnter={() =>
-          onDragEnd?.({
-            active: { id: 'task-1' },
-            over: { id: 'done' },
-          } as DragEndEvent)
-        }
-      >
+      <div data-testid="mock-dnd-context">
+        <div data-testid="mock-dnd-done" onDragEnter={() => triggerDragEnd(onDragEnd, 'done')} />
+        <div data-testid="mock-dnd-same-column" onDragEnter={() => triggerDragEnd(onDragEnd, 'in_progress')} />
+        <div data-testid="mock-dnd-blocked" onDragEnter={() => triggerDragEnd(onDragEnd, 'blocked')} />
+        <div data-testid="mock-dnd-invalid" onDragEnter={() => triggerDragEnd(onDragEnd, 'not-a-status')} />
+        <div data-testid="mock-dnd-no-destination" onDragEnter={() => triggerDragEnd(onDragEnd, null)} />
         {children}
       </div>
     ),
@@ -130,7 +133,10 @@ const createSubtask = (overrides: Partial<Subtask> = {}): Subtask => ({
   ...overrides,
 })
 
-const createTaskRepository = (initialTasks: Task[] = []): TaskRepository => ({
+const createTaskRepository = (
+  initialTasks: Task[] = [],
+  { failStatusUpdate = false }: { failStatusUpdate?: boolean } = {},
+): TaskRepository => ({
   assignMember: async () => {
     throw new Error('Not used in KanbanPage tests.')
   },
@@ -143,6 +149,10 @@ const createTaskRepository = (initialTasks: Task[] = []): TaskRepository => ({
     throw new Error('Not used in KanbanPage tests.')
   },
   setStatus: vi.fn(async (id, status) => {
+    if (failStatusUpdate) {
+      throw new Error('Task status update failed.')
+    }
+
     const task = initialTasks.find((currentTask) => currentTask.id === id)
     if (task === undefined) {
       throw new Error(`Task ${id} not found.`)
@@ -217,7 +227,7 @@ const LocationDisplay = () => {
   return <div data-testid="location-display">{location.pathname}{location.search}</div>
 }
 
-const renderKanbanPage = () => {
+const renderKanbanPage = ({ failStatusUpdate = false }: { failStatusUpdate?: boolean } = {}) => {
   const tasks = [
     createTask({
       assigneeMemberId: member.id,
@@ -240,7 +250,7 @@ const renderKanbanPage = () => {
 
   const subtasks = [createSubtask({ id: 'subtask-1', status: 'todo' })]
 
-  const taskRepository = createTaskRepository(tasks)
+  const taskRepository = createTaskRepository(tasks, { failStatusUpdate })
   const subtaskRepository = createSubtaskRepository(subtasks)
   const projectRepository = createProjectRepository([project])
   const memberRepository = createMemberRepository([member])
@@ -360,13 +370,10 @@ describe('KanbanPage', () => {
   })
 
   it('handles drag and drop to update task status (triggering confirmation for done with pending subtasks)', async () => {
-    renderKanbanPage()
+    const { taskRepository } = renderKanbanPage()
 
-    // Wait for the mock DndContext
-    const dndContext = await screen.findByTestId('mock-dnd-context')
-    
-    // Trigger onDragEnd by simulating dragEnter on our mock div
-    fireEvent.dragEnter(dndContext)
+    const doneDropTarget = await screen.findByTestId('mock-dnd-done')
+    fireEvent.dragEnter(doneDropTarget)
 
     // The task has a pending subtask and we are moving to "done", so it should show the ConfirmDialog
     expect(await screen.findByText('Mark task done with pending subtasks?')).not.toBeNull()
@@ -375,11 +382,47 @@ describe('KanbanPage', () => {
     const confirmButton = screen.getByRole('button', { name: 'Mark done' })
     fireEvent.click(confirmButton)
 
-    // Verify it called update status after confirmation
-    // The test won't see the mock updated because it's not hooked up fully to a store that re-renders, 
-    // but the confirm button click proves the dialog logic works.
     await waitFor(() => {
       expect(screen.queryByText('Mark task done with pending subtasks?')).toBeNull()
+      expect(taskRepository.setStatus).toHaveBeenCalledWith('task-1', 'done')
     })
+  })
+
+  it('does not mutate status when a task is dropped in its current column', async () => {
+    const { taskRepository } = renderKanbanPage()
+
+    fireEvent.dragEnter(await screen.findByTestId('mock-dnd-same-column'))
+
+    expect(taskRepository.setStatus).not.toHaveBeenCalled()
+  })
+
+  it('ignores drops onto an invalid destination', async () => {
+    const { taskRepository } = renderKanbanPage()
+
+    fireEvent.dragEnter(await screen.findByTestId('mock-dnd-invalid'))
+
+    expect(taskRepository.setStatus).not.toHaveBeenCalled()
+  })
+
+  it('ignores drops without a destination', async () => {
+    const { taskRepository } = renderKanbanPage()
+
+    fireEvent.dragEnter(await screen.findByTestId('mock-dnd-no-destination'))
+
+    expect(taskRepository.setStatus).not.toHaveBeenCalled()
+  })
+
+  it('keeps the task in its original column and reports a failed status update', async () => {
+    const { taskRepository } = renderKanbanPage({ failStatusUpdate: true })
+
+    fireEvent.dragEnter(await screen.findByTestId('mock-dnd-blocked'))
+
+    await waitFor(() => {
+      expect(taskRepository.setStatus).toHaveBeenCalledWith('task-1', 'blocked')
+    })
+    expect(await screen.findByText('Unable to update task status.')).not.toBeNull()
+
+    expect(within(screen.getByLabelText('In Progress column')).getByText('Build global kanban')).not.toBeNull()
+    expect(within(screen.getByLabelText('Blocked column')).queryByText('Build global kanban')).toBeNull()
   })
 })
