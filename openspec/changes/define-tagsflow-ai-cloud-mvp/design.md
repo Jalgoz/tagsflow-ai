@@ -1,0 +1,231 @@
+## Context
+
+TagsFlow AI is a completed frontend-only MVP for individual developers, freelancers, technical students, and small technical teams simulated in one browser. Its current canonical OpenSpec specifications and archived frontend changes define the user-facing baseline: projects, tasks, one-level subtasks, checklists, tags, simulated members, dashboard metrics, project and global Kanban, settings, local backups, demo data, and Groq-backed AI workflows with human review boundaries.
+
+The current implementation uses `tagsflow_ai_db_v1` in Local Storage as its business-data source of truth. The Cloud MVP changes that persistence boundary deliberately: after a confirmed migration and Cloud cutover, PostgreSQL is authoritative, the application is online-first, and the browser keeps only session and presentation state plus any explicitly retained local migration snapshot. Offline editing, bidirectional synchronization, and last-write-wins reconciliation are not part of this design.
+
+This change is a product and architecture definition. It does not create `Jalgoz/tagsflow-ai-backend`, add frontend HTTP code, change the current frontend behavior, add dependencies, or perform a migration. The design exists to give later focused changes a stable target and to preserve the current frontend contracts while identity, persistence, and collaboration move to the Cloud model.
+
+The ownership boundary is:
+
+- `tagsflow-ai` owns the Cloud MVP product contract, user-facing behavior and frontend specifications, frontend implementation, and the consumed OpenAPI/client snapshot.
+- `tagsflow-ai-backend` owns backend technical architecture, canonical OpenAPI, database model and migrations, authentication/session integration, authorization implementation, backend security and operation, and backend source code.
+
+The governing hierarchy is: the Cloud MVP product contract defines what is built; the backend technical definition derives from it; canonical OpenAPI defines the HTTP boundary; focused OpenSpec changes define implementation units; and code plus tests demonstrate implementation.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Establish one reviewable Cloud MVP contract for product behavior, domain invariants, identity, tenancy, APIs, security, data migration, operations, and quality.
+- Preserve the current frontend user-facing behavior wherever the Cloud persistence, identity, or collaboration transition does not require a deliberate change.
+- Define a real-user, workspace-scoped authorization model with a maximum of 20 active or relevant invited memberships per workspace.
+- Define a Spring Boot modular monolith in a separate backend repository with a lightweight hexagonal architecture inside modules and verified module boundaries.
+- Keep domain code independent from Spring, JPA, Jackson, HTTP, Keycloak, Groq, and PostgreSQL.
+- Make PostgreSQL relational integrity, workspace-scoped queries, optimistic locking, transactional aggregates, and idempotency explicit.
+- Keep AI provider secrets server-side, user-owned, encrypted, write-only over HTTP, and absent from logs, errors, audit data, traces, and backups.
+- Define a safe, transactional migration path from the existing local database without requiring offline synchronization or dual-write behavior.
+- Give future focused changes an ordered capability roadmap rather than one implementation task for the whole Cloud MVP.
+
+**Non-Goals:**
+
+- Implementing production frontend or backend code, creating `tagsflow-ai-backend`, changing package manifests, or changing the current frontend behavior in this change.
+- Designing or implementing offline editing, bidirectional synchronization, WebSockets, realtime collaboration, automatic notifications, or conflict-free replicated data.
+- Adding microservices, Kafka, RabbitMQ, Redis, Kubernetes, multi-region deployment, billing, attachments, comments, chat, mentions, a public third-party API, an external search engine, a data warehouse, or heavy analytics.
+- Implementing OpenAI or Anthropic adapters in the Cloud MVP.
+- Choosing final Keycloak realm names, deployment vendor details, endpoint-by-endpoint OpenAPI schemas, retention durations, or infrastructure sizing beyond the approved initial one-region/one-instance posture.
+
+## Decisions
+
+### 1. Treat this change as the master product contract
+
+The new Cloud capability specifications are the future product source of truth. Existing frontend specifications remain the compatibility baseline and are not rewritten as part of this definition. The Cloud contract explicitly identifies the three intentional model transitions: PostgreSQL replaces Local Storage after migration, real identity replaces a simulated browser user, and workspace memberships/invitations replace local members.
+
+Future changes must be narrow and traceable to this contract. A backend change may not silently introduce product behavior, roles, workflows, or entities that are absent from the contract. A frontend change may not assume an endpoint, authorization rule, or persistence behavior that is absent from the canonical backend OpenAPI and the relevant focused OpenSpec change.
+
+Alternative considered: replace the existing frontend specifications with one rewritten Cloud specification immediately. Rejected because it would erase the completed MVP history, make behavior regressions harder to see, and mix a product transition with implementation work.
+
+### 2. Use same-origin frontend and BFF deployment with Keycloak on a separate authentication origin
+
+The production browser architecture serves the React application and Spring Boot API/BFF from the same application origin. The browser calls REST endpoints under `/api/v1`; the BFF is a confidential OIDC client and keeps provider tokens on the server-side session. Keycloak runs on its own authentication origin or subdomain. Browser authentication is represented by a Secure, HttpOnly session cookie with an appropriate SameSite policy; React never stores access tokens, refresh tokens, or authorization codes.
+
+The OIDC flow is Authorization Code with PKCE. Keycloak owns passwords, recovery, MFA capabilities, and upstream identity providers. TagsFlow owns application authorization: workspace membership, roles, project assignment, resource access, invitation state, and domain policies. The BFF validates and manages the session, applies CSRF protection to state-changing requests, and forwards only the server-side authorization context required by backend modules.
+
+Alternative considered: a public SPA that stores OIDC access and refresh tokens in browser storage. Rejected because it increases token exposure, makes secret handling a frontend responsibility, and does not provide the approved BFF/session boundary.
+
+Alternative considered: make Keycloak the owner of workspace and project permissions. Rejected because identity lifecycle and application authorization have different ownership and TagsFlow domain rules must remain in the application.
+
+### 3. Build a Java 17 Spring Boot modular monolith first
+
+The future backend is a separate `Jalgoz/tagsflow-ai-backend` repository using Java 17, Spring Boot, Spring MVC, Maven Wrapper, PostgreSQL, Spring Data JPA/Hibernate, and Flyway. It is a modular monolith, not a collection of deployable microservices. Spring Modulith verifies module boundaries and supports the initial module structure:
+
+- `identity`
+- `workspace`
+- `project`
+- `workitem`
+- `catalog`
+- `insights`
+- `ai`
+- `migration`
+- `audit`
+- `shared`
+- `configuration`
+
+Each business module uses lightweight hexagonal boundaries: domain model and rules at the center, application use cases around the domain, inbound adapters for HTTP or scheduled entry points, and outbound ports for persistence, Keycloak integration, Groq transport, clock, and other external concerns. The domain must not import Spring, JPA, Jackson, HTTP, Keycloak, Groq, or PostgreSQL types. `shared` contains only genuinely cross-cutting primitives and must not become a dumping ground for business rules.
+
+Alternative considered: microservices from the first Cloud release. Rejected because the initial scale is small, the domain boundaries are still being validated, and distributed deployment would add operational and consistency costs without product evidence.
+
+### 4. Keep API, domain, and persistence models separate
+
+The backend owns the canonical OpenAPI 3.1 contract. HTTP request/response DTOs, domain models, and JPA persistence entities are separate types with explicit mapping. JPA entities are never returned as API DTOs. The frontend consumes a generated or synchronized contract snapshot from `tagsflow-ai`; the snapshot is not a competing source of truth.
+
+REST is exposed under `/api/v1`. Errors use RFC 9457 Problem Details with stable machine-readable error codes, a `correlationId`, and `fieldErrors` for validation failures. Swagger UI is available for development and staging and is not public by default in production. API evolution is contract-first and must preserve compatibility or be introduced through an explicitly approved version/change.
+
+Alternative considered: expose JPA entities directly to reduce mapping code. Rejected because persistence concerns, lazy-loading behavior, internal fields, and schema changes would leak into the public API.
+
+Alternative considered: define the frontend API shape first and copy it into the backend. Rejected because the canonical contract belongs in the backend repository while the frontend consumes a synchronized snapshot.
+
+### 5. Use relational PostgreSQL data with explicit tenant boundaries and optimistic concurrency
+
+Business data is stored in PostgreSQL. Relationships are represented with foreign keys and join tables rather than persisted arrays of IDs. External identifiers are UUIDs. Timestamps are UTC instants; business start and due dates use `DATE`. Every business query and mutation is scoped by the authorized workspace, and project-scoped permissions are applied where the role model requires them.
+
+Mutable aggregates expose a version value. Relevant mutations require `expectedVersion`; stale updates return HTTP 409 with `RESOURCE_VERSION_CONFLICT`. Aggregate operations that change a project and its work items, a workspace membership and its assignments, or an accepted AI batch execute transactionally. Batch AI-accepted creation is atomic. Batch creation and local-data imports require `Idempotency-Key`; repeated keys with the same request identity return the original outcome, while conflicting reuse is rejected safely.
+
+Alternative considered: last-write-wins updates without version checks. Rejected because collaborative edits would silently overwrite work and make the online-first experience unpredictable.
+
+Alternative considered: store nested work items or arrays of IDs as JSON documents. Rejected because tenant isolation, foreign-key cleanup, assignment validation, and transactional integrity are clearer and safer in relational tables.
+
+### 6. Model collaboration as workspace memberships and invitations
+
+Users may participate in multiple workspaces. On first application login, the system creates a personal workspace and an OWNER membership. A workspace has OWNER, ADMIN, and MEMBER roles only in the Cloud MVP; custom workspace or project roles are excluded. OWNER and ADMIN manage collaboration within the approved permission model. MEMBER access is limited to assigned projects where applicable.
+
+Workspace membership is distinct from identity. An invitation may exist before the invited person has an AppUser. Invitation links are single-use and expire. Acceptance resolves or creates the application membership according to the approved identity flow; it never bypasses workspace authorization. A workspace cannot be left without an OWNER, and the relevant active or invited membership count cannot exceed 20. Pending memberships may retain imported project/task assignment intent until resolved.
+
+Removing a membership removes the user's project membership and sets assigned tasks and subtasks to unassigned. Deletion or removal is confirmed where the current frontend destructive-action rules require it. Assignment validation requires the assignee to be a workspace member and a member of the relevant project.
+
+Alternative considered: keep local members and attach a user only at login time. Rejected because it cannot safely represent multiple workspaces, invitations before account creation, or server-side authorization.
+
+### 7. Make the Cloud cutover explicit and online-first
+
+Before migration is confirmed, the existing local snapshot remains available to the user. Migration is a one-way import into a selected or newly created Cloud workspace. After successful confirmation and cutover, PostgreSQL is authoritative and frontend queries/mutations use the authenticated HTTP/BFF path. Local Storage is no longer an active business-data source and is not dual-written for synchronization.
+
+The frontend may retain a local snapshot as a recovery or migration artifact until the user confirms completion, but it must not present stale local data as current Cloud data. Network failure produces a safe error and retry path; it does not create an offline edit queue. No bidirectional sync or conflict reconciliation is required in this MVP.
+
+Alternative considered: run Local Storage and PostgreSQL as concurrent writable sources. Rejected because it would require a synchronization protocol and introduce ambiguity about authoritative data, both explicitly outside the Cloud MVP.
+
+### 8. Preserve the domain and user-facing behavior through adapters and explicit invariants
+
+The Cloud representation preserves the completed frontend behavior: projects contain persisted relationships to tasks; tasks contain zero or more subtasks; subtasks are exactly one level deep; checklist items are ordered text/completed values; tags are reusable at workspace scope; tasks and subtasks have at most one assignee; and progress is derived rather than persisted.
+
+The fixed task workflow remains `backlog`, `todo`, `in_progress`, `blocked`, `review`, and `done`. Project statuses remain `active`, `paused`, and `completed`. Custom workflows remain out of scope. A task without subtasks is 0% unless done, then 100%; a task with subtasks is completed subtasks divided by total subtasks; project progress is the average of top-level task progress. Marking a task done with pending subtasks requires explicit confirmation.
+
+The frontend keeps the existing project/task editing surfaces, shared confirmation and toast patterns, form validation, global task filtering/sorting/expansion, AI review-before-apply behavior, and demo/backup behavior until focused Cloud migration changes explicitly adapt them to the authenticated API. The domain layer remains independent of React and infrastructure, while repository and provider ports allow adapters to change.
+
+Alternative considered: redesign the domain around backend persistence details before the Cloud implementation exists. Rejected because the current behavior and rules should remain stable while adapters and transport change.
+
+### 9. Keep Kanban interaction boundaries explicit
+
+The fixed Kanban configuration remains the source of the six approved columns. Project Kanban is interactive, supports drag and drop, and permits task creation in the active project. Global Kanban aggregates tasks across projects and remains filterable by project. It supports only status-only drag and drop for existing tasks, with the same pending-subtask confirmation when moving to `done`.
+
+Global Kanban task details are read-only. The board does not create tasks, expose full task editing or deletion, mutate members or tags, or provide subtask CRUD. A task detail popup may provide explicit navigation to the existing project/task editing surface. These boundaries apply equally when the data comes from HTTP; a read-only frontend surface must not be used to bypass backend authorization.
+
+Alternative considered: make Global Kanban a full cross-project task editor. Rejected because the approved frontend behavior deliberately keeps cross-project status flow separate from project-scoped task management.
+
+### 10. Keep AI behind a Cloud provider port with user-owned BYOK
+
+Groq is the only functional Cloud MVP provider. Each user supplies their own credential; credentials belong to `AppUser`, not `Workspace`. The browser sends a write-only credential configuration request to the backend and never receives the raw key. The backend encrypts the credential with AES-256-GCM using an environment-provided master key. Decryption occurs only at the provider boundary for an authorized operation.
+
+AI suggestions are untrusted drafts. Project plans and subtasks require validation and human review before a transactional mutation; priority suggestions require explicit human acceptance; project summaries remain read-only. The Cloud provider port receives bounded, domain-friendly input and returns validated provider-neutral DTOs. OpenAI and Anthropic are future adapters only.
+
+Raw prompts, raw responses, credentials, authorization headers, session cookies, access/refresh tokens, authorization codes, and equivalent secrets never appear in logs, Problem Details, audit events, traces, or backups. Operational telemetry records safe metadata such as provider kind, operation type, duration, outcome category, workspace/user pseudonymous identifiers where approved, and correlation ID without content or secret values.
+
+Alternative considered: product-owned AI billing and a workspace-shared API key. Rejected because the approved MVP is user-owned BYOK and workspace data must not implicitly grant access to a product-wide secret.
+
+### 11. Make security a cross-module invariant
+
+Authentication proves the user identity through Keycloak and the server session. Authorization is enforced by TagsFlow application services and repositories. Every project, task, subtask, tag, credential, invitation, import, and audit query is tenant-scoped and checks project membership where applicable. Resource lookup must not reveal whether an inaccessible UUID exists; IDOR prevention is implemented through authorized tenant-scoped queries rather than post-query filtering.
+
+Production uses same-origin frontend/API deployment with CSRF protection for cookie-authenticated state changes. Session cookies are Secure and HttpOnly, have a deliberate SameSite policy, and are rotated or invalidated according to session lifecycle events. Input is validated at the HTTP boundary and again at domain/application boundaries where invariants matter. Public errors are safe and stable; internal exception details remain server-side.
+
+Sensitive operations such as login/session actions, invitation creation/acceptance, credential writes/tests, imports, batch AI operations, and expensive report/summary operations have rate-limiting expectations. Audit events cover security and material business actions without secrets or raw AI content. Audit data is itself tenant-scoped, access-controlled, retention-governed, and never used as a secret or prompt archive.
+
+### 12. Use an explicit quality strategy for the future backend
+
+The future backend strategy uses JUnit 6.1.x, AssertJ, and Mockito for unit/application tests; Testcontainers with PostgreSQL rather than H2 for persistence and transaction tests; and WireMock where external HTTP provider simulation is required. It includes Spring Modulith module-boundary tests, persistence/integration tests, authentication/session and authorization tests, IDOR and tenant-isolation tests, optimistic-locking and idempotency tests, migration tests, secret-redaction tests, and focused E2E coverage for login, workspace invitation, project/task editing, Kanban status movement, BYOK AI review, and local-data migration.
+
+The frontend keeps its current tests and adds Cloud-focused contract/client/session coverage in later changes. No production-code test command is required for this definition-only change.
+
+Alternative considered: use H2 for faster backend persistence tests. Rejected because H2 behavior can diverge from PostgreSQL constraints, SQL, locking, and migrations.
+
+### 13. Separate local development from production secret and deployment concerns
+
+Docker Compose provides local PostgreSQL and Keycloak dependencies. Local development may use deterministic seed/demo data that is clearly non-production and follows the same domain/application paths. No production secrets are committed. Configuration is supplied by environment or an approved secret manager, including database credentials, Keycloak client secrets, session settings, encryption master key, rate limits, and telemetry configuration.
+
+Production initially uses one region and one application instance with the frontend/API same-origin deployment and Keycloak on its own authentication origin. Actuator and Micrometer expose operational health/metrics through protected operational surfaces; structured logging and OpenTelemetry preparation provide correlation without sensitive content. GitHub Actions is the direction for build, validation, security checks, migration/release gates, and deploy/rollback orchestration.
+
+Backups and restore procedures must be documented and rehearsed. The backend definition must state target RPO and RTO, encrypted backup handling, restore verification, rollback criteria, and migration rollback procedure before production release. Initial deployment favors simple recoverability over premature horizontal scaling or multi-region complexity.
+
+### 14. Keep roadmap items capability-level and independently implementable
+
+The roadmap is intentionally a sequence of future focused changes, not one task that implements the whole Cloud MVP:
+
+1. Phase 2 - Backend foundation.
+2. Phase 3 - OpenAPI, Problem Details, and Swagger.
+3. Phase 4 - Identity, BFF, and session.
+4. Phase 5 - Workspaces, roles, and invitations.
+5. Phase 6 - Projects end to end.
+6. Phase 7 - Catalog and assignments.
+7. Phase 8 - Tasks, subtasks, and checklist.
+8. Phase 9 - Kanban, dashboard, and concurrency.
+9. Phase 10 - Groq and BYOK backend migration.
+10. Phase 11 - Local-data migration and Cloud backups.
+11. Phase 12 - Hardening, observability, and release readiness.
+12. Phase 13 - Deployment and observation.
+
+Each phase must be proposed, reviewed, implemented, tested, and committed as one or more coherent focused OpenSpec changes. Phase names are roadmap guidance and do not authorize implementation in this definition.
+
+### 15. Record the material decision log
+
+The approved alternatives are:
+
+- Modular monolith instead of microservices, to keep initial operations and transactions simple.
+- PostgreSQL instead of document persistence, to enforce relational tenant and assignment integrity.
+- Keycloak OIDC with a BFF/session instead of SPA token storage, to keep tokens out of React and browser storage.
+- Online-first instead of offline synchronization, to avoid an unapproved dual-source conflict model.
+- User-owned AI credentials instead of product-owned AI billing, to implement BYOK with user accountability.
+- Contract-first OpenAPI, with the canonical contract in the backend and a synchronized frontend snapshot.
+- Optimistic locking instead of last-write-wins, to surface stale collaborative edits safely.
+- No custom workflows in the initial Cloud MVP, to preserve a fixed and testable status model.
+
+These decisions can be changed only through a later governance decision that updates the Cloud product contract and the affected focused specs.
+
+## Risks / Trade-offs
+
+- [Migration data quality] → Validate the complete local snapshot before writing, report relationship errors safely, sanitize credentials, and keep the local snapshot until the user confirms the result.
+- [Identity and invitation edge cases] → Treat AppUser, membership, and invitation as separate state machines with single-use expiry, explicit ownership rules, and focused authorization tests.
+- [Tenant isolation defects] → Require workspace-scoped repository methods, authorized aggregate queries, IDOR tests, and negative cross-workspace tests before release.
+- [Stale collaborative edits] → Require version values and `expectedVersion` for relevant mutations and return a stable 409 Problem Details error.
+- [Cookie-authenticated CSRF exposure] → Use same-origin production architecture, Secure/HttpOnly session cookies, explicit CSRF defenses, and tests for state-changing requests.
+- [Secret leakage] → Centralize redaction, prohibit raw prompt/provider content in logs and telemetry, make credentials write-only, and test exports, errors, traces, audit events, and backups.
+- [Cloud dependency availability] → Surface safe retryable errors and keep local development MockAIProvider support; do not create offline edits or hidden queues.
+- [Small initial scale becoming a constraint] → Keep the 20-membership limit explicit for the MVP while isolating the policy so later evidence can change it without redesigning all aggregates.
+- [Modular monolith boundary erosion] → Use Spring Modulith verification, package visibility, module-level tests, and review rules that prevent `shared` from absorbing domain behavior.
+- [Operational under-preparation] → Require Docker Compose parity for local dependencies, deterministic seeds, protected health/metrics, structured logs, telemetry preparation, backup restore drills, and explicit RPO/RTO before release.
+
+## Migration Plan
+
+This change does not execute migration. Future implementation changes should use the following sequence:
+
+1. Detect the supported `tagsflow_ai_db_v1` snapshot and build a sanitized, canonical migration payload without AI credentials or derived metrics.
+2. Validate version, entity shapes, relationship references, one-level subtask depth, checklist shape, supported statuses/priorities, date ranges, and required fields before any Cloud write.
+3. Authenticate the user through Keycloak/BFF and select or create the destination workspace subject to role and membership limits.
+4. Resolve local members to the current user, existing workspace memberships, or pending invitations. Preserve project membership and task/subtask assignment intent as far as the invited/membership model permits; unresolved assignments become explicit pending or unassigned outcomes rather than silently targeting another user.
+5. Calculate a stable source hash and import identity. Require `Idempotency-Key`; identical retries return the original import outcome and conflicting retries are rejected.
+6. Execute the import as one transaction covering workspace-scoped projects, tasks, subtasks, checklist items, tags, membership references, and import metadata. Batch failure rolls back the aggregate import.
+7. Return a safe import summary and require explicit user confirmation before the frontend treats Cloud data as the active source. Do not return secrets or raw validation dumps.
+8. Retain the local snapshot until confirmation. After confirmation, switch the frontend repository wiring to the authenticated HTTP/BFF adapters and stop presenting Local Storage as current business data.
+9. If import or confirmation fails, leave the local snapshot usable and do not partially activate Cloud data. Rollback is logical at the cutover boundary because the import transaction has already protected database consistency.
+
+## Open Questions
+
+No product-blocking questions remain for this definition. Later focused changes must choose implementation-level values for Keycloak realm/client configuration, exact endpoint schemas in canonical OpenAPI, backup retention and restore schedules, encryption-key rotation procedure, rate-limit numbers, and measurable RPO/RTO targets. Those choices must not change the product, security, ownership, or exclusion decisions recorded here without an explicit contract update.
