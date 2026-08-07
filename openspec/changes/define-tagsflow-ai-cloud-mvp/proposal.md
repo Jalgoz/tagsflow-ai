@@ -4,7 +4,7 @@ TagsFlow AI has a completed frontend-only, local-first MVP, but future cloud wor
 
 ## What Changes
 
-- Defines the Cloud MVP vision, target users, and initial workspace scale of 20 active or relevant invited memberships per workspace.
+- Defines the Cloud MVP vision, target users, and the rule that the combined count of `ACTIVE` memberships and relevant `INVITED`/pending memberships in a workspace MUST NOT exceed 20.
 - Defines the explicit transition from `tagsflow_ai_db_v1` Local Storage as the active source of truth to PostgreSQL as the business-data source of truth after migration.
 - Defines real-user authentication with Keycloak OIDC Authorization Code Flow with PKCE, a Spring Boot BFF/confidential client, and server-side session cookies; React never stores access or refresh tokens.
 - Defines workspaces, OWNER/ADMIN/MEMBER roles, project-scoped member access, invitations that may precede an account, membership limits, assignment cleanup, and the invariant that a workspace always has an OWNER.
@@ -13,7 +13,7 @@ TagsFlow AI has a completed frontend-only, local-first MVP, but future cloud wor
 - Defines the separate `Jalgoz/tagsflow-ai-backend` repository direction: Java 17, Spring Boot modular monolith, lightweight hexagonal modules, Spring Modulith, PostgreSQL, Flyway, contract-first OpenAPI 3.1, security, observability, testing, deployment, and operational expectations.
 - Defines REST/API governance under `/api/v1`, Problem Details errors, UUIDs, UTC timestamps, workspace-scoped queries, optimistic locking, idempotency, transactional aggregate operations, and the separation of HTTP DTOs, domain models, and persistence models.
 - Defines Groq-only Cloud MVP BYOK with user-owned encrypted credentials, write-only secret handling, human review before AI mutation, read-only project summaries, and future-only OpenAI/Anthropic adapters.
-- Defines the future transactional migration from `tagsflow_ai_db_v1`, including validation, relationship preservation, membership mapping, idempotency, source hashing, confirmation, and retention of the local snapshot until confirmation.
+- Defines the future transactional migration from `tagsflow_ai_db_v1`, including pre-import plan confirmation, validation, relationship preservation, membership mapping, idempotency, source hashing, post-import cutover confirmation, and retention of the local snapshot until cutover confirmation.
 - Defines security, audit, testing, local development, production, backup/restore, release-readiness, repository ownership, a capability-level roadmap, and the material architecture decisions.
 - **BREAKING**: after Cloud cutover, Local Storage is no longer the active business-data source of truth; offline editing and bidirectional synchronization are not part of the Cloud MVP.
 - **BREAKING**: simulated local members become real workspace memberships and invitations, with application authorization replacing local-only assignment assumptions.

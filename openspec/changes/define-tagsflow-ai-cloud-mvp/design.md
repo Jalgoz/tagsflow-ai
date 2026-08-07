@@ -2,7 +2,7 @@
 
 TagsFlow AI is a completed frontend-only MVP for individual developers, freelancers, technical students, and small technical teams simulated in one browser. Its current canonical OpenSpec specifications and archived frontend changes define the user-facing baseline: projects, tasks, one-level subtasks, checklists, tags, simulated members, dashboard metrics, project and global Kanban, settings, local backups, demo data, and Groq-backed AI workflows with human review boundaries.
 
-The current implementation uses `tagsflow_ai_db_v1` in Local Storage as its business-data source of truth. The Cloud MVP changes that persistence boundary deliberately: after a confirmed migration and Cloud cutover, PostgreSQL is authoritative, the application is online-first, and the browser keeps only session and presentation state plus any explicitly retained local migration snapshot. Offline editing, bidirectional synchronization, and last-write-wins reconciliation are not part of this design.
+The current implementation uses `tagsflow_ai_db_v1` in Local Storage as its business-data source of truth. The Cloud MVP changes that persistence boundary deliberately: after pre-import plan confirmation, a successful transactional import, and a separate post-import Cloud cutover confirmation, PostgreSQL is authoritative, the application is online-first, and the browser keeps only session and presentation state plus any explicitly retained local migration snapshot. Offline editing, bidirectional synchronization, and last-write-wins reconciliation are not part of this design.
 
 This change is a product and architecture definition. It does not create `Jalgoz/tagsflow-ai-backend`, add frontend HTTP code, change the current frontend behavior, add dependencies, or perform a migration. The design exists to give later focused changes a stable target and to preserve the current frontend contracts while identity, persistence, and collaboration move to the Cloud model.
 
@@ -19,7 +19,7 @@ The governing hierarchy is: the Cloud MVP product contract defines what is built
 
 - Establish one reviewable Cloud MVP contract for product behavior, domain invariants, identity, tenancy, APIs, security, data migration, operations, and quality.
 - Preserve the current frontend user-facing behavior wherever the Cloud persistence, identity, or collaboration transition does not require a deliberate change.
-- Define a real-user, workspace-scoped authorization model with a maximum of 20 active or relevant invited memberships per workspace.
+- Define a real-user, workspace-scoped authorization model where the combined count of `ACTIVE` memberships and relevant `INVITED`/pending memberships in a workspace MUST NOT exceed 20.
 - Define a Spring Boot modular monolith in a separate backend repository with a lightweight hexagonal architecture inside modules and verified module boundaries.
 - Keep domain code independent from Spring, JPA, Jackson, HTTP, Keycloak, Groq, and PostgreSQL.
 - Make PostgreSQL relational integrity, workspace-scoped queries, optimistic locking, transactional aggregates, and idempotency explicit.
@@ -57,7 +57,7 @@ Alternative considered: make Keycloak the owner of workspace and project permiss
 
 ### 3. Build a Java 17 Spring Boot modular monolith first
 
-The future backend is a separate `Jalgoz/tagsflow-ai-backend` repository using Java 17, Spring Boot, Spring MVC, Maven Wrapper, PostgreSQL, Spring Data JPA/Hibernate, and Flyway. It is a modular monolith, not a collection of deployable microservices. Spring Modulith verifies module boundaries and supports the initial module structure:
+The future backend is a separate `Jalgoz/tagsflow-ai-backend` repository using Java 17, Spring Boot 4.1.x as the target, Spring MVC, Maven Wrapper, PostgreSQL 18.x, Spring Data JPA/Hibernate, and Flyway. Spring Boot 4.0.5 is the fallback only if the compatibility gate below fails. It is a modular monolith, not a collection of deployable microservices. Spring Modulith 2.1.x verifies module boundaries and supports the initial module structure:
 
 - `identity`
 - `workspace`
@@ -74,6 +74,22 @@ The future backend is a separate `Jalgoz/tagsflow-ai-backend` repository using J
 Each business module uses lightweight hexagonal boundaries: domain model and rules at the center, application use cases around the domain, inbound adapters for HTTP or scheduled entry points, and outbound ports for persistence, Keycloak integration, Groq transport, clock, and other external concerns. The domain must not import Spring, JPA, Jackson, HTTP, Keycloak, Groq, or PostgreSQL types. `shared` contains only genuinely cross-cutting primitives and must not become a dumping ground for business rules.
 
 Alternative considered: microservices from the first Cloud release. Rejected because the initial scale is small, the domain boundaries are still being validated, and distributed deployment would add operational and consistency costs without product evidence.
+
+### Backend compatibility gate
+
+Phase 2 SHALL verify the approved compatibility target before implementation proceeds:
+
+- Java 17.
+- Spring Boot 4.1.x target.
+- Spring Boot 4.0.5 fallback only if the compatibility gate fails.
+- Spring Modulith 2.1.x.
+- JUnit 6.1.2.
+- PostgreSQL 18.x.
+- Keycloak 26.7.x.
+- `springdoc-openapi` 3.0.3 or a compatible patch release.
+- OpenAPI 3.1.
+
+The gate SHALL verify interoperability between Spring Boot, `springdoc-openapi`/Swagger UI, Jackson 3, OpenAPI Generator, and JUnit 6.1.2. It SHALL record build, test, generated-contract, serialization, and documentation evidence. No listed version may be silently downgraded or changed. A different version requires evidence of the compatibility failure and a documented decision that updates the backend technical definition before implementation continues.
 
 ### 4. Keep API, domain, and persistence models separate
 
@@ -99,7 +115,7 @@ Alternative considered: store nested work items or arrays of IDs as JSON documen
 
 Users may participate in multiple workspaces. On first application login, the system creates a personal workspace and an OWNER membership. A workspace has OWNER, ADMIN, and MEMBER roles only in the Cloud MVP; custom workspace or project roles are excluded. OWNER and ADMIN manage collaboration within the approved permission model. MEMBER access is limited to assigned projects where applicable.
 
-Workspace membership is distinct from identity. An invitation may exist before the invited person has an AppUser. Invitation links are single-use and expire. Acceptance resolves or creates the application membership according to the approved identity flow; it never bypasses workspace authorization. A workspace cannot be left without an OWNER, and the relevant active or invited membership count cannot exceed 20. Pending memberships may retain imported project/task assignment intent until resolved.
+Workspace membership is distinct from identity. An invitation may exist before the invited person has an AppUser. Invitation links are single-use and expire. Acceptance resolves or creates the application membership according to the approved identity flow; it never bypasses workspace authorization. A workspace cannot be left without an OWNER, and the combined count of `ACTIVE` memberships and relevant `INVITED`/pending memberships MUST NOT exceed 20. Pending memberships may retain imported project/task assignment intent until resolved.
 
 Removing a membership removes the user's project membership and sets assigned tasks and subtasks to unassigned. Deletion or removal is confirmed where the current frontend destructive-action rules require it. Assignment validation requires the assignee to be a workspace member and a member of the relevant project.
 
@@ -107,9 +123,9 @@ Alternative considered: keep local members and attach a user only at login time.
 
 ### 7. Make the Cloud cutover explicit and online-first
 
-Before migration is confirmed, the existing local snapshot remains available to the user. Migration is a one-way import into a selected or newly created Cloud workspace. After successful confirmation and cutover, PostgreSQL is authoritative and frontend queries/mutations use the authenticated HTTP/BFF path. Local Storage is no longer an active business-data source and is not dual-written for synchronization.
+Before the pre-import plan is confirmed, no Cloud business-data write occurs and the existing local snapshot remains available to the user. After the plan is confirmed, migration is a one-way transaction into a selected or newly created Cloud workspace, but the local snapshot remains available while the user inspects the result. Only after a separate post-import cutover confirmation is PostgreSQL authoritative and the frontend switches reads and mutations to the authenticated HTTP/BFF path. Local Storage is no longer an active business-data source after cutover and is not dual-written for synchronization.
 
-The frontend may retain a local snapshot as a recovery or migration artifact until the user confirms completion, but it must not present stale local data as current Cloud data. Network failure produces a safe error and retry path; it does not create an offline edit queue. No bidirectional sync or conflict reconciliation is required in this MVP.
+The frontend may retain a local snapshot as a recovery or migration artifact until the user confirms cutover and the approved retention policy applies, but it must not present stale local data as current Cloud data. Network failure produces a safe error and retry path; it does not create an offline edit queue. No bidirectional sync or conflict reconciliation is required in this MVP.
 
 Alternative considered: run Local Storage and PostgreSQL as concurrent writable sources. Rejected because it would require a synchronization protocol and introduce ambiguity about authoritative data, both explicitly outside the Cloud MVP.
 
@@ -151,7 +167,7 @@ Sensitive operations such as login/session actions, invitation creation/acceptan
 
 ### 12. Use an explicit quality strategy for the future backend
 
-The future backend strategy uses JUnit 6.1.x, AssertJ, and Mockito for unit/application tests; Testcontainers with PostgreSQL rather than H2 for persistence and transaction tests; and WireMock where external HTTP provider simulation is required. It includes Spring Modulith module-boundary tests, persistence/integration tests, authentication/session and authorization tests, IDOR and tenant-isolation tests, optimistic-locking and idempotency tests, migration tests, secret-redaction tests, and focused E2E coverage for login, workspace invitation, project/task editing, Kanban status movement, BYOK AI review, and local-data migration.
+The future backend strategy uses JUnit 6.1.2, AssertJ, and Mockito for unit/application tests; Testcontainers with PostgreSQL rather than H2 for persistence and transaction tests; and WireMock where external HTTP provider simulation is required. It includes Spring Modulith module-boundary tests, persistence/integration tests, authentication/session and authorization tests, IDOR and tenant-isolation tests, optimistic-locking and idempotency tests, migration tests, secret-redaction tests, and focused E2E coverage for login, workspace invitation, project/task editing, Kanban status movement, BYOK AI review, and local-data migration.
 
 The frontend keeps its current tests and adds Cloud-focused contract/client/session coverage in later changes. No production-code test command is required for this definition-only change.
 
@@ -165,26 +181,15 @@ Production initially uses one region and one application instance with the front
 
 Backups and restore procedures must be documented and rehearsed. The backend definition must state target RPO and RTO, encrypted backup handling, restore verification, rollback criteria, and migration rollback procedure before production release. Initial deployment favors simple recoverability over premature horizontal scaling or multi-region complexity.
 
-### 14. Keep roadmap items capability-level and independently implementable
+### Cost and operational constraint
 
-The roadmap is intentionally a sequence of future focused changes, not one task that implements the whole Cloud MVP:
+Local development SHALL require no paid licenses. Production SHALL not be assumed to be permanently free. The initial architecture SHALL remain compatible with a low-cost single-region, single-application-instance deployment without selecting a hosting vendor in this change. User-owned BYOK means TagsFlow does not fund AI usage in the initial MVP. Domain registration and transactional email services MAY be optional or deferred. Final hosting-provider selection remains a Phase 13 decision based on cost, backup support, operational limits, and maintainability.
 
-1. Phase 2 - Backend foundation.
-2. Phase 3 - OpenAPI, Problem Details, and Swagger.
-3. Phase 4 - Identity, BFF, and session.
-4. Phase 5 - Workspaces, roles, and invitations.
-5. Phase 6 - Projects end to end.
-6. Phase 7 - Catalog and assignments.
-7. Phase 8 - Tasks, subtasks, and checklist.
-8. Phase 9 - Kanban, dashboard, and concurrency.
-9. Phase 10 - Groq and BYOK backend migration.
-10. Phase 11 - Local-data migration and Cloud backups.
-11. Phase 12 - Hardening, observability, and release readiness.
-12. Phase 13 - Deployment and observation.
+### 15. Keep roadmap items capability-level and independently implementable
 
-Each phase must be proposed, reviewed, implemented, tested, and committed as one or more coherent focused OpenSpec changes. Phase names are roadmap guidance and do not authorize implementation in this definition.
+The roadmap below is informative planning material. It is not an unchecked implementation task list of this master-definition change. Each phase must be proposed, reviewed, implemented, tested, and committed as one or more coherent focused OpenSpec changes when the relevant future work begins.
 
-### 15. Record the material decision log
+### 16. Record the material decision log
 
 The approved alternatives are:
 
@@ -199,6 +204,25 @@ The approved alternatives are:
 
 These decisions can be changed only through a later governance decision that updates the Cloud product contract and the affected focused specs.
 
+## Implementation Roadmap
+
+The tentative capability-level roadmap is:
+
+1. Phase 2 - Backend foundation.
+2. Phase 3 - OpenAPI, Problem Details, and Swagger.
+3. Phase 4 - Identity, BFF, and session.
+4. Phase 5 - Workspaces, roles, and invitations.
+5. Phase 6 - Projects end to end.
+6. Phase 7 - Catalog and assignments.
+7. Phase 8 - Tasks, subtasks, and checklist.
+8. Phase 9 - Kanban, dashboard, and concurrency.
+9. Phase 10 - Groq and BYOK backend migration.
+10. Phase 11 - Local-data migration and Cloud backups.
+11. Phase 12 - Hardening, observability, and release readiness.
+12. Phase 13 - Deployment and observation.
+
+The roadmap does not authorize `/opsx:apply` work in this change. Future implementation phases remain separate from the independently completable master definition.
+
 ## Risks / Trade-offs
 
 - [Migration data quality] → Validate the complete local snapshot before writing, report relationship errors safely, sanitize credentials, and keep the local snapshot until the user confirms the result.
@@ -208,23 +232,37 @@ These decisions can be changed only through a later governance decision that upd
 - [Cookie-authenticated CSRF exposure] → Use same-origin production architecture, Secure/HttpOnly session cookies, explicit CSRF defenses, and tests for state-changing requests.
 - [Secret leakage] → Centralize redaction, prohibit raw prompt/provider content in logs and telemetry, make credentials write-only, and test exports, errors, traces, audit events, and backups.
 - [Cloud dependency availability] → Surface safe retryable errors and keep local development MockAIProvider support; do not create offline edits or hidden queues.
-- [Small initial scale becoming a constraint] → Keep the 20-membership limit explicit for the MVP while isolating the policy so later evidence can change it without redesigning all aggregates.
+- [Small initial scale becoming a constraint] → Enforce the combined `ACTIVE` plus relevant `INVITED`/pending membership count MUST NOT exceed 20 while isolating the policy so later evidence can change it without redesigning all aggregates.
 - [Modular monolith boundary erosion] → Use Spring Modulith verification, package visibility, module-level tests, and review rules that prevent `shared` from absorbing domain behavior.
 - [Operational under-preparation] → Require Docker Compose parity for local dependencies, deterministic seeds, protected health/metrics, structured logs, telemetry preparation, backup restore drills, and explicit RPO/RTO before release.
 
 ## Migration Plan
 
-This change does not execute migration. Future implementation changes should use the following sequence:
+This change does not execute migration. Future implementation changes SHALL use two explicit user confirmations and the following sequence:
 
-1. Detect the supported `tagsflow_ai_db_v1` snapshot and build a sanitized, canonical migration payload without AI credentials or derived metrics.
-2. Validate version, entity shapes, relationship references, one-level subtask depth, checklist shape, supported statuses/priorities, date ranges, and required fields before any Cloud write.
-3. Authenticate the user through Keycloak/BFF and select or create the destination workspace subject to role and membership limits.
-4. Resolve local members to the current user, existing workspace memberships, or pending invitations. Preserve project membership and task/subtask assignment intent as far as the invited/membership model permits; unresolved assignments become explicit pending or unassigned outcomes rather than silently targeting another user.
-5. Calculate a stable source hash and import identity. Require `Idempotency-Key`; identical retries return the original import outcome and conflicting retries are rejected.
-6. Execute the import as one transaction covering workspace-scoped projects, tasks, subtasks, checklist items, tags, membership references, and import metadata. Batch failure rolls back the aggregate import.
-7. Return a safe import summary and require explicit user confirmation before the frontend treats Cloud data as the active source. Do not return secrets or raw validation dumps.
-8. Retain the local snapshot until confirmation. After confirmation, switch the frontend repository wiring to the authenticated HTTP/BFF adapters and stop presenting Local Storage as current business data.
-9. If import or confirmation fails, leave the local snapshot usable and do not partially activate Cloud data. Rollback is logical at the cutover boundary because the import transaction has already protected database consistency.
+### Pre-import plan confirmation
+
+1. Detect the supported `tagsflow_ai_db_v1` snapshot.
+2. Offer or export a local backup before any migration write.
+3. Show source counts for projects, tasks, subtasks, members, tags, and settings.
+4. Authenticate through Keycloak/BFF and select or create the destination workspace.
+5. Resolve local-member mapping to the current user or existing workspace memberships.
+6. Resolve remaining members as invitations, omitted members, or unassigned work according to explicit user decisions; do not silently assign another user.
+7. Remove AI credentials and other secrets before upload.
+8. Have the backend validate version, shape, references, dates, enums, duplicate identities, the combined `ACTIVE` plus relevant `INVITED`/pending membership capacity, and payload size.
+9. Present the validated import and mapping plan with counts, unresolved assignments, and safe warnings.
+10. Require the user to explicitly confirm the import plan. Canceling before this confirmation SHALL cause no Cloud business-data write.
+11. Only after confirmation SHALL the backend execute the import in one transaction and record the source hash/import identity with the required `Idempotency-Key`.
+
+### Post-import Cloud cutover confirmation
+
+12. Reload Cloud data and let the user inspect the imported result.
+13. Keep the local snapshot intact and recoverable.
+14. Require the user to explicitly confirm Cloud migration/cutover.
+15. Only after cutover confirmation SHALL the application stop using `tagsflow_ai_db_v1` as active business data and switch active adapters to the authenticated HTTP path.
+16. Apply local snapshot deletion or retention according to the approved recovery policy.
+
+A failed transactional import SHALL roll back the entire import. Canceling or failing the post-import cutover confirmation SHALL keep the local snapshot recoverable and SHALL not mix local and Cloud active data.
 
 ## Open Questions
 

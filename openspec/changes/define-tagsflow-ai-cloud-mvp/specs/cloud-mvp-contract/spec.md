@@ -1,16 +1,16 @@
 ## ADDED Requirements
 
 ### Requirement: Cloud MVP product vision and source of truth
-TagsFlow AI Cloud MVP SHALL serve individual developers, freelancers, technical students, and small technical teams that need practical project planning and work tracking with AI assistance. A workspace SHALL support no more than 20 active memberships plus relevant invited memberships, including pending invitations that still count toward the initial collaboration limit.
+TagsFlow AI Cloud MVP SHALL serve individual developers, freelancers, technical students, and small technical teams that need practical project planning and work tracking with AI assistance. The combined count of `ACTIVE` memberships and relevant `INVITED`/pending memberships in a workspace MUST NOT exceed 20; pending invitations that count as relevant are included in that combined total, not added on top of it.
 
-After a confirmed local-data migration and Cloud cutover, PostgreSQL SHALL be the business-data source of truth. The application SHALL be online-first; Local Storage SHALL no longer be the active source of truth, offline editing SHALL be out of scope, and bidirectional synchronization SHALL not be required.
+After a pre-import plan confirmation, a successful transactional local-data import, and a separate post-import Cloud cutover confirmation, PostgreSQL SHALL be the business-data source of truth. The application SHALL be online-first; Local Storage SHALL no longer be the active source of truth after cutover, offline editing SHALL be out of scope, and bidirectional synchronization SHALL not be required.
 
 #### Scenario: User belongs to the supported Cloud audience
 - **WHEN** an individual developer, freelancer, technical student, or small technical team uses TagsFlow AI
 - **THEN** the product provides the approved project, task, collaboration, Kanban, and AI workflows through a Cloud workspace
 
 #### Scenario: Workspace reaches the initial scale limit
-- **WHEN** adding an active membership or relevant invited membership would exceed 20 memberships in a workspace
+- **WHEN** adding an `ACTIVE` membership or relevant `INVITED`/pending membership would make their combined count exceed 20 in a workspace
 - **THEN** the system rejects the addition with a safe, stable capacity error
 - **THEN** existing memberships and invitations remain unchanged
 
@@ -103,7 +103,7 @@ Projects, tasks, subtasks, tags, invitations, credentials, imports, and audit ev
 The Cloud domain SHALL define the following entities with externally exposed UUID identifiers, explicit relationships, and domain/application fields separate from HTTP and persistence representations:
 
 - `AppUser`: the TagsFlow application identity linked to a stable Keycloak subject, with allowed profile/display data and lifecycle timestamps; it SHALL not contain passwords or raw provider credentials.
-- `Workspace`: the tenant boundary with name/identity data, lifecycle timestamps, version, and memberships; its membership policy SHALL enforce the OWNER invariant and the 20-membership limit.
+- `Workspace`: the tenant boundary with name/identity data, lifecycle timestamps, version, and memberships; its membership policy SHALL enforce the OWNER invariant and MUST NOT permit a combined `ACTIVE` plus relevant `INVITED`/pending membership count above 20.
 - `WorkspaceMembership`: the relationship between a workspace and an AppUser or pending invitation, with role (`OWNER`, `ADMIN`, or `MEMBER`), membership state, timestamps, version, and project memberships where applicable.
 - `WorkspaceInvitation`: an expiring, single-use invitation associated with a workspace, invitee identity, role, lifecycle state, and pending project/assignment intent; raw invitation secrets SHALL not be persisted or exposed in logs.
 - `Project`: workspace-owned project metadata preserving title, description, objective, in-scope content, out-of-scope content, status, start date, due date, version, and persisted project-membership relationships.
