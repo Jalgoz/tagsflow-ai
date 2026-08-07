@@ -383,10 +383,10 @@ The system MUST preserve existing Project Kanban drag-and-drop behavior while ad
 ### Requirement: Project Kanban boundaries remain project-scoped
 The system MUST keep this enhancement limited to Project Detail > Kanban task interactions.
 
-#### Scenario: Preserve global Kanban read-only behavior
+#### Scenario: Preserve the Global Kanban boundary
 - **WHEN** the global `/kanban` route renders
-- **THEN** it does not expose Project Kanban task detail, edit, delete, creation, drag-and-drop, or status mutation behavior
-- **THEN** global Kanban task cards remain read-only overview items
+- **THEN** it does not expose Project Kanban task creation, full task editing, task deletion, member or tag mutation, or subtask CRUD behavior
+- **THEN** Global Kanban retains its separate approved status-only drag-and-drop and read-only task detail behavior
 
 #### Scenario: Preserve contracts and persistence
 - **WHEN** this change is implemented
@@ -426,5 +426,5 @@ The system MUST include focused tests for Project Kanban task detail, connected 
 
 #### Scenario: Test global Kanban boundary
 - **WHEN** global Kanban regression tests run
-- **THEN** they verify no Project Kanban edit, delete, creation, drag-and-drop, status mutation, or task detail modal behavior is introduced on `/kanban`
-
+- **THEN** they verify no Project Kanban full edit, delete, creation, member or tag mutation, or subtask CRUD behavior is introduced on `/kanban`
+- **THEN** they verify the approved Global Kanban status-only movement and read-only task detail behavior remains available

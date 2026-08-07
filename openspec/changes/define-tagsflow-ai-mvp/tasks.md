@@ -56,7 +56,7 @@
 - [ ] 6.8 Build the AI Project Summary UI inside Project Detail > AI Insights, showing the generated summary, risks, and next steps.
 - [ ] 6.9 Build the global tasks page with search, filtering, sorting, editing, and subtask expansion.
 - [ ] 6.10 Build the interactive project kanban with drag and drop and task creation.
-- [ ] 6.11 Build the read-only global kanban with project filtering.
+- [ ] 6.11 Build the global Kanban with project filtering, status-only drag-and-drop for existing tasks, a read-only task detail dialog, and explicit navigation to the existing task editing surface; exclude task creation, full editing, deletion, member/tag mutation, and subtask CRUD.
 - [ ] 6.12 Build the members page with assignment visibility and deletion confirmation.
 - [ ] 6.13 Build the settings page with theme, Groq configuration, model selection, connection testing, export, and import controls.
 

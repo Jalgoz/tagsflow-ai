@@ -1,4 +1,8 @@
-## ADDED Requirements
+## Purpose
+
+Define the final MVP readiness audit, hardening, and verification requirements without expanding the approved product scope.
+
+## Requirements
 
 ### Requirement: MVP route and workflow readiness audit
 The system MUST complete a final readiness audit of approved MVP routes and workflows before this change is considered implemented.

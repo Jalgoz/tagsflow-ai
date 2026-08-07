@@ -1,4 +1,8 @@
-## MODIFIED Requirements
+## Purpose
+
+Define the approved cross-project Global Kanban behavior, including status-only drag-and-drop and read-only task inspection boundaries.
+
+## Requirements
 
 ### Requirement: Read-only global Kanban overview
 
@@ -41,8 +45,6 @@ The global Kanban overview SHALL remain read-only except for approved status-onl
 - **AND** there are no tag creation or mutation controls
 - **AND** there are no subtask management controls
 - **AND** the only task mutation control exposed by the board is moving an existing task between configured status columns
-
-## ADDED Requirements
 
 ### Requirement: Global Kanban status-only drag-and-drop
 The global Kanban overview MUST allow users to update an existing task's status by dragging it between configured status columns.

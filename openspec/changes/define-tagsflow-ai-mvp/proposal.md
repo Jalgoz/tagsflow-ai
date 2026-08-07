@@ -18,8 +18,8 @@ TagsFlow AI needs an explicit MVP definition so implementation can proceed again
 
 ### New Capabilities
 - `project-management`: Project lifecycle, project detail tabs, project metadata, status, dates, scope, and assigned local members.
-- `task-management`: Task, subtask, checklist, tag, priority, status, assignee, filtering, and completion-warning behavior. New tasks are created from project detail views, while the global tasks page and global kanban remain management and overview surfaces rather than task creation entry points.
-- `kanban-experience`: Configuration-driven MVP columns, interactive project kanban, and read-only global kanban overview.
+- `task-management`: Task, subtask, checklist, tag, priority, status, assignee, filtering, and completion-warning behavior. New tasks are created from project detail views, while the global tasks page remains the editing surface and Global Kanban is limited to status-only drag-and-drop, read-only task inspection, and navigation to the existing task editing surface.
+- `kanban-experience`: Configuration-driven MVP columns, interactive project kanban, and a Global Kanban with status-only drag-and-drop, read-only task details, and explicit navigation to existing task editing surfaces. Global Kanban does not create or directly edit or delete tasks, mutate member or tag assignments, or manage subtasks; moving a task to `done` with pending subtasks requires confirmation.
 - `member-management`: Local member catalog, assignment support, deletion confirmation, and assignment cleanup.
 - `dashboard-and-insights`: Derived dashboard metrics, status and priority charts, upcoming deadlines, and project progress signals.
 - `settings-and-local-data`: Theme settings, Groq configuration, model selection, demo data, JSON export, and validated import.

@@ -61,10 +61,10 @@ Project progress will be computed from top-level task progress. A task without s
 
 Alternative considered: storing progress on projects and tasks. This was rejected because derived state can become stale and adds unnecessary reconciliation work.
 
-### Global kanban overview-only
-Project kanban will support drag and drop and task creation because project context is explicit. Global kanban will aggregate tasks across projects and support filtering, but it will be read-only in the MVP. It will not create tasks, update task status through drag and drop, or serve as a primary task-editing surface. New task creation and interactive kanban workflow remain scoped to project context.
+### Global Kanban status-only interaction with read-only task details
+Project Kanban will support drag and drop and task creation because project context is explicit. Global Kanban will aggregate tasks across projects and support filtering, while allowing status-only drag-and-drop for existing tasks and read-only task inspection. Clicking a task opens a read-only detail dialog that may provide explicit navigation to the existing task editing surface. Global Kanban will not create tasks, expose full task editing or deletion, mutate member or tag assignments, or manage subtasks. Moving a task to `done` with pending subtasks will use the shared completion confirmation flow.
 
-Alternative considered: allowing global task creation with a required project selector. This was deferred to keep MVP creation flows concentrated inside project context.
+Alternative considered: allowing Global Kanban to create tasks or expose full task editing, deletion, member/tag mutation, or subtask management controls. This was rejected to keep the cross-project board focused on status flow and read-only inspection while preserving existing project/task-focused editing surfaces.
 
 ### Validation boundaries
 AI JSON responses and imported backup files are trust boundaries. Both must be validated before the app accepts them. Invalid AI output must not mutate state, and invalid backup imports must not replace the current Local Storage database.
@@ -78,7 +78,7 @@ Alternative considered: best-effort parsing and partial import. This was rejecte
 - [Malformed AI JSON] -> Validate responses with schemas and reject invalid payloads before mapping to domain DTOs.
 - [Import corruption] -> Validate backup structure and only replace local data after the full payload is accepted.
 - [Future backend mismatch] -> Keep repository ports stable and avoid leaking Local Storage-specific details into application or domain layers.
-- [Global kanban ambiguity] -> Keep global kanban fully read-only in the MVP and require project context for interactive task creation and status changes.
+- [Global Kanban interaction ambiguity] -> Keep Global Kanban limited to status-only drag-and-drop and read-only task details, and use explicit navigation to existing project/task-focused surfaces for full editing.
 
 ## Migration Plan
 

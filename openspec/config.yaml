@@ -156,9 +156,16 @@ context: |
   - allows task creation
 
   Global Kanban:
-  - overview only
+  - overview of tasks across projects
   - filterable by project
+  - existing tasks can be moved across configured status columns through status-only drag and drop
   - no task creation in MVP
+  - no direct full task editing or task deletion
+  - no member or tag mutation
+  - no subtask CRUD
+  - clicking a task opens a read-only detail dialog
+  - the detail dialog may navigate to the existing task editing surface
+  - moving a task to done with pending subtasks requires confirmation
 
   Progress rules:
   - task without subtasks: 0% unless done, then 100%
@@ -256,7 +263,7 @@ rules:
     - Define how Local Storage repositories can later be replaced by HTTP repositories.
     - Define how GroqAIProvider fits behind a provider-neutral AI interface.
     - Explain which concerns belong to Presentation, Application, Domain, and Infrastructure.
-    - Clarify why global Kanban is overview-only in the MVP.
+    - Clarify why Global Kanban is limited to status-only drag-and-drop, read-only task details, and explicit navigation to existing task editing surfaces in the MVP.
     - Explain how progress is derived and not persisted.
     - Identify validation points for AI JSON responses and imported backup files.
 
