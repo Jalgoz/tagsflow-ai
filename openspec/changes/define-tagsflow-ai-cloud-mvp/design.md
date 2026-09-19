@@ -6,6 +6,10 @@ The current implementation uses `tagsflow_ai_db_v1` in Local Storage as its busi
 
 This change is a product and architecture definition. It does not create `Jalgoz/tagsflow-ai-backend`, add frontend HTTP code, change the current frontend behavior, add dependencies, or perform a migration. The design exists to give later focused changes a stable target and to preserve the current frontend contracts while identity, persistence, and collaboration move to the Cloud model.
 
+### Source review boundary
+
+The approved TagsFlow AI Backend and Cloud MVP Master Guide was supplied as external approval context rather than as a versioned file in this repository. This definition records only the explicit decisions from that guidance, the approved review feedback, and the current repository sources. It deliberately leaves unconfirmed implementation details—such as endpoint schemas, Keycloak realm names, retention durations, infrastructure sizing, and hosting-vendor selection—to later focused backend definitions rather than inventing behavior here.
+
 The ownership boundary is:
 
 - `tagsflow-ai` owns the Cloud MVP product contract, user-facing behavior and frontend specifications, frontend implementation, and the consumed OpenAPI/client snapshot.
