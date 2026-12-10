@@ -335,7 +335,7 @@ describe('ProjectKanbanPanel', () => {
     expect(within(dialog).getByText('Subtask')).not.toBeNull()
     expect(within(dialog).getByText('Priority')).not.toBeNull()
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close dialog' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Inspect task' })).toBeNull())
     await expect(taskRepository.listByProjectId('project-1')).resolves.toEqual(expect.arrayContaining([expect.objectContaining({ title: 'Inspect task' })]))
   })
