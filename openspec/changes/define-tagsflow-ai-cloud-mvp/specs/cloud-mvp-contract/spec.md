@@ -203,8 +203,8 @@ Global Kanban SHALL support status-only drag and drop for existing tasks. It SHA
 - **THEN** the confirmation is shown before the status mutation
 - **THEN** canceling sends no mutation and confirming sends only the intended status change
 
-### Requirement: Separate backend repository and modular architecture
-The Cloud MVP backend definition SHALL target the separate repository `Jalgoz/tagsflow-ai-backend` using Java 17, Spring Boot, Spring MVC, PostgreSQL, Spring Data JPA/Hibernate, Flyway, Maven Wrapper, and a modular monolith architecture. Lightweight hexagonal architecture SHALL be used inside each module and Spring Modulith SHALL verify module boundaries.
+### Requirement: Backend component and modular architecture
+The Cloud MVP backend definition SHALL target `backend/` in `Jalgoz/tagsflow-ai` using Java 17, Spring Boot, Spring MVC, PostgreSQL, Spring Data JPA/Hibernate, Flyway, Maven Wrapper, and a modular monolith architecture. Lightweight hexagonal architecture SHALL be used inside each module and Spring Modulith SHALL verify module boundaries.
 
 The initial modules SHALL be `identity`, `workspace`, `project`, `workitem`, `catalog`, `insights`, `ai`, `migration`, `audit`, `shared`, and `configuration`. The domain SHALL not depend on Spring, JPA, Jackson, HTTP, Keycloak, Groq, or PostgreSQL.
 
@@ -217,13 +217,13 @@ The initial modules SHALL be `identity`, `workspace`, `project`, `workitem`, `ca
 - **WHEN** a domain rule or entity is tested without infrastructure
 - **THEN** it does not require Spring, JPA, Jackson, HTTP, Keycloak, Groq, PostgreSQL, or a browser runtime
 
-#### Scenario: Frontend repository is compared with backend repository
+#### Scenario: Frontend and backend ownership is reviewed
 - **WHEN** a Cloud implementation change is proposed
-- **THEN** frontend behavior remains in `tagsflow-ai`
-- **THEN** backend architecture and source remain in `tagsflow-ai-backend`
+- **THEN** product behavior remains in root OpenSpec and frontend source in `frontend/`
+- **THEN** backend architecture is specified in root OpenSpec and backend source lives in `backend/`
 
 ### Requirement: Contract-first REST API governance
-The Cloud API SHALL be REST under `/api/v1` and SHALL use OpenAPI 3.1 contract-first governance. The canonical OpenAPI contract SHALL live in `tagsflow-ai-backend`. The frontend SHALL consume a generated or synchronized contract snapshot rather than defining a competing HTTP contract.
+The Cloud API SHALL be REST under `/api/v1` and SHALL use OpenAPI 3.1 contract-first governance. The canonical OpenAPI contract SHALL live under `backend/`. The frontend SHALL consume a generated or synchronized contract snapshot.
 
 HTTP request/response DTOs, domain models, and persistence models SHALL remain separate. JPA entities SHALL never be exposed as API DTOs. Swagger UI SHALL be available for development/staging and SHALL not be public by default in production. Errors SHALL use RFC 9457 Problem Details with stable machine-readable error codes, `correlationId`, and `fieldErrors` for validation failures.
 
@@ -333,18 +333,19 @@ Backups SHALL be encrypted and restore procedures SHALL be documented and tested
 - **THEN** the deployment follows a documented rollback decision and keeps the previous known-good application/data path recoverable
 - **THEN** a partial migration is not treated as a successful Cloud cutover
 
-### Requirement: Repository ownership and implementation governance
+### Requirement: Component ownership and implementation governance
 The Cloud MVP SHALL preserve the following ownership of truth:
 
-- `tagsflow-ai`: master Cloud MVP product contract, user-facing behavior and frontend specs, frontend implementation, and consumed OpenAPI/client snapshot.
-- `tagsflow-ai-backend`: backend technical architecture, canonical OpenAPI, database model and migrations, authentication/session integration, authorization implementation, backend security and operation, and backend source code.
+- Root `openspec/`: master Cloud MVP product contract, user-facing behavior, and focused frontend and backend specifications.
+- `frontend/`: frontend implementation and consumed OpenAPI/client snapshot.
+- `backend/`: backend implementation, canonical OpenAPI, database model and migrations, authentication/session integration, authorization, security, and operations.
 
 The hierarchy SHALL be: Cloud MVP product contract; backend technical definition; canonical OpenAPI HTTP boundary; focused OpenSpec implementation changes; code and tests as implementation evidence. This definition SHALL not create the backend repository, archive `define-tagsflow-ai-mvp`, modify frontend production source, add dependencies, or introduce one implementation task for the complete Cloud MVP.
 
 #### Scenario: Frontend and backend ownership conflict is reviewed
 - **WHEN** a future change proposes a product behavior, API contract, or backend technical decision
 - **THEN** the proposal is evaluated against the ownership hierarchy
-- **THEN** neither repository silently becomes a competing product or HTTP source of truth
+- **THEN** product behavior stays in the root specification and the backend remains the source of the HTTP contract
 
 #### Scenario: Cloud roadmap is implemented
 - **WHEN** a future phase is started

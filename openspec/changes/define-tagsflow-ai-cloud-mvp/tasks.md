@@ -21,7 +21,7 @@ These tasks belong only to the `define-tagsflow-ai-cloud-mvp` master-definition 
 
 ## 4. Backend, API, and security definition
 
-- [x] 4.1 Define the separate backend repository ownership, Java 17 Spring Boot modular monolith, lightweight hexagonal boundaries, Spring Modulith modules, PostgreSQL/JPA/Flyway stack, and domain dependency restrictions.
+- [x] 4.1 Define backend component ownership, Java 17 Spring Boot modular monolith, lightweight hexagonal boundaries, Spring Modulith modules, PostgreSQL/JPA/Flyway stack, and domain dependency restrictions.
 - [x] 4.2 Define REST `/api/v1`, OpenAPI 3.1 ownership, synchronized frontend snapshot, DTO/domain/persistence separation, Problem Details, error codes, correlation IDs, and field errors.
 - [x] 4.3 Define UUID/UTC/DATE conventions, workspace-scoped queries, foreign-key relationships, optimistic locking, `expectedVersion`, `RESOURCE_VERSION_CONFLICT`, transactions, and idempotency requirements.
 - [x] 4.4 Define CSRF, same-origin deployment, Secure/HttpOnly session cookies, input validation, secret handling, IDOR prevention, safe errors, rate limits, and security/audit boundaries.

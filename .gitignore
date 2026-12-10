@@ -28,3 +28,9 @@ dist-ssr
 # .opencode/*
 # openspec/
 improvements.md
+
+# Local environment and backend build output
+.env
+.env.*
+!.env.example
+target/

@@ -12,8 +12,11 @@ The approved TagsFlow AI Backend and Cloud MVP Master Guide was supplied as exte
 
 The ownership boundary is:
 
-- `tagsflow-ai` owns the Cloud MVP product contract, user-facing behavior and frontend specifications, frontend implementation, and the consumed OpenAPI/client snapshot.
-- `tagsflow-ai-backend` owns backend technical architecture, canonical OpenAPI, database model and migrations, authentication/session integration, authorization implementation, backend security and operation, and backend source code.
+- Root `openspec/` owns the Cloud MVP product contract, user-facing behavior, and component specifications.
+- `frontend/` owns frontend implementation and the consumed OpenAPI/client snapshot.
+- `backend/` owns backend implementation, canonical OpenAPI, database model and migrations, authentication/session integration, authorization implementation, backend security and operations.
+
+The monorepo migration updates repository ownership while retaining the Cloud architecture. The original `Jalgoz/tagsflow-ai-backend` history is preserved in the primary repository.
 
 The governing hierarchy is: the Cloud MVP product contract defines what is built; the backend technical definition derives from it; canonical OpenAPI defines the HTTP boundary; focused OpenSpec changes define implementation units; and code plus tests demonstrate implementation.
 
@@ -24,7 +27,7 @@ The governing hierarchy is: the Cloud MVP product contract defines what is built
 - Establish one reviewable Cloud MVP contract for product behavior, domain invariants, identity, tenancy, APIs, security, data migration, operations, and quality.
 - Preserve the current frontend user-facing behavior wherever the Cloud persistence, identity, or collaboration transition does not require a deliberate change.
 - Define a real-user, workspace-scoped authorization model where the combined count of `ACTIVE` memberships and relevant `INVITED`/pending memberships in a workspace MUST NOT exceed 20.
-- Define a Spring Boot modular monolith in a separate backend repository with a lightweight hexagonal architecture inside modules and verified module boundaries.
+- Define a Spring Boot modular monolith in `backend/` with a lightweight hexagonal architecture inside modules and verified module boundaries.
 - Keep domain code independent from Spring, JPA, Jackson, HTTP, Keycloak, Groq, and PostgreSQL.
 - Make PostgreSQL relational integrity, workspace-scoped queries, optimistic locking, transactional aggregates, and idempotency explicit.
 - Keep AI provider secrets server-side, user-owned, encrypted, write-only over HTTP, and absent from logs, errors, audit data, traces, and backups.
@@ -61,7 +64,7 @@ Alternative considered: make Keycloak the owner of workspace and project permiss
 
 ### 3. Build a Java 17 Spring Boot modular monolith first
 
-The future backend is a separate `Jalgoz/tagsflow-ai-backend` repository using Java 17, Spring Boot 4.1.x as the target, Spring MVC, Maven Wrapper, PostgreSQL 18.x, Spring Data JPA/Hibernate, and Flyway. Spring Boot 4.0.5 is the fallback only if the compatibility gate below fails. It is a modular monolith, not a collection of deployable microservices. Spring Modulith 2.1.x verifies module boundaries and supports the initial module structure:
+The future backend lives in `backend/` and uses Java 17, Spring Boot 4.1.x as the target, Spring MVC, Maven Wrapper, PostgreSQL 18.x, Spring Data JPA/Hibernate, and Flyway. Spring Boot 4.0.5 is the fallback only if the compatibility gate below fails. It is a modular monolith. Spring Modulith 2.1.x verifies module boundaries and supports the initial module structure:
 
 - `identity`
 - `workspace`
@@ -103,7 +106,7 @@ REST is exposed under `/api/v1`. Errors use RFC 9457 Problem Details with stable
 
 Alternative considered: expose JPA entities directly to reduce mapping code. Rejected because persistence concerns, lazy-loading behavior, internal fields, and schema changes would leak into the public API.
 
-Alternative considered: define the frontend API shape first and copy it into the backend. Rejected because the canonical contract belongs in the backend repository while the frontend consumes a synchronized snapshot.
+Alternative considered: define the frontend API shape first and copy it into the backend. Rejected to keep the canonical contract under `backend/` and a synchronized snapshot under `frontend/`.
 
 ### 5. Use relational PostgreSQL data with explicit tenant boundaries and optimistic concurrency
 

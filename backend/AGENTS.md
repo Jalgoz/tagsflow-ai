@@ -2,9 +2,9 @@
 
 ## Repository purpose
 
-`tagsflow-ai-backend` is the backend technical repository for TagsFlow AI Cloud MVP. It owns backend technical architecture, the canonical OpenAPI contract, database schema and migrations, authentication/session integration, authorization implementation, backend security and operations, and backend source code.
+`backend/` is the backend component of the TagsFlow AI monorepo. It owns backend technical architecture, the canonical OpenAPI contract, database schema and migrations, authentication/session integration, authorization implementation, backend security and operations, and backend source code.
 
-The product contract remains owned by `Jalgoz/tagsflow-ai`, specifically the `define-tagsflow-ai-cloud-mvp` OpenSpec change and its canonical frontend specifications. This repository MUST derive its technical decisions from that contract and MUST NOT silently create competing product behavior or HTTP contracts.
+The product contract is maintained in the root OpenSpec workspace, specifically the `define-tagsflow-ai-cloud-mvp` change and canonical frontend specifications. Backend technical decisions MUST derive from that contract.
 
 ## Cloud MVP boundaries
 
@@ -25,7 +25,7 @@ The product contract remains owned by `Jalgoz/tagsflow-ai`, specifically the `de
 
 ## API and data rules
 
-- REST lives under `/api/v1`; canonical OpenAPI 3.1 lives in this repository.
+- REST lives under `/api/v1`. The canonical OpenAPI 3.1 contract lives under `backend/`.
 - Request/response DTOs, domain models, and persistence models remain separate. JPA entities MUST NEVER be exposed as API DTOs.
 - Errors use RFC 9457 Problem Details with stable machine-readable error codes, `correlationId`, and validation `fieldErrors`.
 - External identifiers are UUIDs; timestamps are UTC; business start/due dates use `DATE`.
@@ -56,14 +56,14 @@ The product contract remains owned by `Jalgoz/tagsflow-ai`, specifically the `de
 Before production implementation:
 
 1. Read the Cloud product contract in `Jalgoz/tagsflow-ai` and the relevant existing specifications.
-2. Create or update one focused OpenSpec change in this repository.
+2. Create or update one focused OpenSpec change in the root OpenSpec workspace.
 3. Review proposal, design, specifications, and tasks.
 4. Implement only after the focused change is approved.
 
 Keep the product-contract hierarchy explicit:
 
 1. Cloud MVP product contract in `tagsflow-ai` defines what is built.
-2. Backend technical definition in this repository derives from it.
+2. Backend technical definition in the root OpenSpec workspace derives from it.
 3. Canonical OpenAPI defines the HTTP boundary.
 4. Focused OpenSpec changes define implementation units.
 5. Code and tests demonstrate implementation.

@@ -1,6 +1,6 @@
 ## Context
 
-The backend repository is new and contains only governance/OpenSpec setup. The approved Cloud MVP product contract lives in `Jalgoz/tagsflow-ai`; it requires a separate Java 17 Spring Boot modular monolith, PostgreSQL, Spring Modulith, contract-first OpenAPI, and strong security boundaries. Phase 2 must establish the technical base without pulling future identity, workspace, project, work-item, AI, migration, or deployment capabilities into one change.
+The backend component was imported from `Jalgoz/tagsflow-ai-backend` and currently contains governance. The approved Cloud MVP product contract lives in root OpenSpec and requires a Java 17 Spring Boot modular monolith, PostgreSQL, Spring Modulith, contract-first OpenAPI, and strong security boundaries. Phase 2 establishes the technical base under `backend/` for later capability changes.
 
 The approved dependency matrix is intentionally constrained: Spring Boot 4.1.x is the target; Spring Boot 4.0.5 is the only fallback and only after documented compatibility failure; Spring Modulith 2.1.x; JUnit 6.1.2; PostgreSQL 18.x; Keycloak 26.7.x; `springdoc-openapi` 3.0.3 or a compatible patch release; and OpenAPI 3.1. The compatibility gate must prove that the selected combination works before downstream phases build on it.
 
@@ -68,7 +68,6 @@ Alternative considered: introduce generic business tables or a placeholder API t
 - [Foundation leaks secrets through diagnostics] → Use safe defaults, redact configuration sources, and test public failure/logging behavior before adding provider integrations.
 - [A generic bootstrap pre-decides business design] → Exclude business entities, endpoints, Flyway business migrations, and Keycloak flows from this change.
 - [Local dependencies differ from production behavior] → Use PostgreSQL Testcontainers and deterministic Docker Compose settings, while deferring production sizing/vendor selection.
-- [No remote push is available through local SSH] → Keep local commits reviewable; publish only after the machine has a GitHub-authorized SSH key or another approved authenticated push path.
 
 ## Migration Plan
 

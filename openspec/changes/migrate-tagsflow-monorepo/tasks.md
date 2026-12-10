@@ -6,9 +6,9 @@
 
 ## 2. Consolidate the repositories
 
-- [ ] 2.1 Move frontend files and import the full backend history.
-- [ ] 2.2 Consolidate OpenSpec and repository instructions with the monorepo ownership model.
-- [ ] 2.3 Add component CI and document local development and deployment.
+- [x] 2.1 Move frontend files and import the full backend history.
+- [x] 2.2 Consolidate OpenSpec and repository instructions with the monorepo ownership model.
+- [x] 2.3 Add component CI and document local development and deployment.
 
 ## 3. Verify and publish
 

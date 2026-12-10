@@ -40,7 +40,7 @@ The evidence SHALL include the command or automated check, result, tested versio
 - **THEN** the probe does not establish a canonical business API schema outside Phase 3
 
 ### Requirement: Documented fallback and change control
-If a compatibility check fails, the backend foundation SHALL preserve the failing evidence and define the proposed remediation, affected future phases, and rollback implications. A Spring Boot 4.0.5 fallback SHALL be documented before it is adopted. Any other version change SHALL require an explicit update to the backend technical definition and the frontend-owned Cloud MVP contract when the product or HTTP boundary is affected.
+If a compatibility check fails, the backend foundation SHALL preserve the failing evidence and define the proposed remediation, affected future phases, and rollback implications. A Spring Boot 4.0.5 fallback SHALL be documented before it is adopted. Any other version change SHALL require an explicit update to the backend technical definition and the root Cloud MVP contract when the product or HTTP boundary is affected.
 
 #### Scenario: Approved Spring Boot fallback is needed
 - **WHEN** recorded evidence proves Spring Boot 4.1.x cannot satisfy the required gate

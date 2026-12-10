@@ -4,7 +4,7 @@
 
 ## What Changes
 
-- Establish the future Java 17/Spring Boot modular-monolith foundation for the separate backend repository, including Maven Wrapper direction, module boundaries, lightweight hexagonal conventions, configuration boundaries, and a testable bootstrap structure.
+- Establish the future Java 17/Spring Boot modular-monolith foundation under `backend/`, including Maven Wrapper direction, module boundaries, lightweight hexagonal conventions, configuration boundaries, and a testable bootstrap structure.
 - Define and verify the approved compatibility gate: Spring Boot 4.1.x target; Spring Boot 4.0.5 only as a documented fallback; Spring Modulith 2.1.x; JUnit 6.1.2; PostgreSQL 18.x; Keycloak 26.7.x; `springdoc-openapi` 3.0.3 or a compatible patch; and OpenAPI 3.1.
 - Require recorded evidence for interoperability among Spring Boot, `springdoc-openapi`/Swagger UI, Jackson 3, OpenAPI Generator, and JUnit 6.1.2 before later phases depend on them.
 - Establish quality, configuration, secret-handling, logging, and local-dependency boundaries that later focused changes must preserve.
@@ -19,8 +19,8 @@
 
 ### Modified Capabilities
 
-- None. No existing backend capability requirements exist yet, and the frontend-owned Cloud MVP contract remains unchanged.
+- None. This change derives from the Cloud MVP contract in the root OpenSpec workspace.
 
 ## Impact
 
-Future implementation will add the backend build/bootstrap structure, approved dependencies, module-boundary verification, test foundations, and local dependency configuration in this repository. It does not create business endpoints or a canonical OpenAPI surface yet; Phase 3 owns the API contract, and Phases 4–13 remain separate focused changes.
+Future implementation will add the backend build, approved dependencies, module-boundary verification, test foundations, and local dependency configuration under `backend/`. Phase 3 owns the API contract, and Phases 4–13 remain separate focused changes.

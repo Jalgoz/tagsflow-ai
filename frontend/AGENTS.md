@@ -1,5 +1,8 @@
 # AGENTS.md
 
+These instructions apply to the current local-first frontend in `frontend/`.
+Run OpenSpec commands from the repository root.
+
 ## Project
 TagsFlow AI is a frontend-only AI-powered project management application built for:
 - individual developers

@@ -1,9 +1,9 @@
 schema: spec-driven
 
 context: |
-  Project: TagsFlow AI
+  Project: TagsFlow AI monorepo
 
-  TagsFlow AI is a frontend-only AI-powered project management application for:
+  The current frontend is a local-first AI-powered project management application for:
   - individual developers
   - freelancers
   - technical students
@@ -13,7 +13,7 @@ context: |
   Build a polished and reusable project management frontend that combines serious architecture,
   portfolio-grade UI, and practical AI features that help users plan and manage work.
 
-  MVP scope:
+  Implemented local MVP scope:
   - Frontend only
   - No real backend
   - No real authentication
@@ -244,32 +244,45 @@ context: |
   - neutral backgrounds
   - success green, warning amber, danger red, blocked orange-red
 
+  Cloud scope and shared ownership:
+  - Use the root define-tagsflow-ai-cloud-mvp change as the product contract.
+  - frontend/ owns UI and the consumed API snapshot. backend/ owns the canonical API,
+    backend architecture, database schema, migrations, security, and operations.
+  - Backend Phase 2 is specification-only. Java 17, Spring Boot 4.1.x target (4.0.5
+    only after documented compatibility failure), and Spring Modulith 2.1.x.
+  - Modular monolith, lightweight hexagonal modules, Spring MVC, Maven Wrapper,
+    PostgreSQL 18.x, Spring Data JPA/Hibernate, Flyway, and Keycloak 26.7.x.
+  - The domain is independent of Spring, JPA, Jackson, HTTP, Keycloak, Groq, and PostgreSQL.
+  - Keep OpenAPI 3.1 DTOs, domain models, and persistence models separate. Use REST
+    under /api/v1, Problem Details, stable error codes, correlationId, and fieldErrors.
+  - Scope work by workspace and project. Use UUIDs, UTC timestamps, DATE business dates,
+    transactional aggregates, and optimistic locking with expectedVersion.
+  - Use Keycloak OIDC with PKCE and a server-side BFF session. TagsFlow owns authorization.
+  - User-owned Groq credentials are encrypted, write-only, and excluded from diagnostics.
+  - Docker Compose is planned for local PostgreSQL and Keycloak. Use PostgreSQL
+    Testcontainers, JUnit 6.1.2, Spring Modulith verification, and redacted diagnostics.
+  - Standalone publishing uses GitHub Pages. Cloud hosting remains a Phase 13 decision.
+
 rules:
   proposal:
-    - Keep the proposal focused on defining the approved TagsFlow AI MVP, not implementation details beyond what is necessary.
-    - Explicitly state what is included and excluded from the MVP.
-    - Do not add real backend, real authentication, real collaboration, or real-time notifications.
-    - Mention future migration paths where relevant, especially backend repositories and alternative AI providers.
+    - State the scope, exclusions, compatibility and rollback boundaries.
+    - Cloud changes must trace to the product contract and cover one roadmap capability or smaller slice.
 
   specs:
     - Write clear, testable requirements using unambiguous language.
     - Include user-facing scenarios for major flows.
     - Capture both positive behavior and important constraints.
-    - Cover project management, tasks, subtasks, members, tags, AI features, settings, demo data, export/import, and progress rules.
-    - Ensure the specs reflect that business data persists locally in Local Storage.
+    - Preserve current frontend behavior and Local Storage semantics until a focused Cloud change replaces them.
+    - Cover validation, authorization, tenant isolation, errors, concurrency, and secrecy where applicable.
 
   design:
-    - Explain the Ports and Adapters architecture clearly.
-    - Define how Local Storage repositories can later be replaced by HTTP repositories.
-    - Define how GroqAIProvider fits behind a provider-neutral AI interface.
-    - Explain which concerns belong to Presentation, Application, Domain, and Infrastructure.
-    - Clarify why Global Kanban is limited to status-only drag-and-drop, read-only task details, and explicit navigation to existing task editing surfaces in the MVP.
-    - Explain how progress is derived and not persisted.
-    - Identify validation points for AI JSON responses and imported backup files.
+    - Preserve frontend ports and adapters and backend modular boundaries.
+    - Document compatibility evidence before changing approved backend dependency versions.
+    - Explain relevant transaction, idempotency, security, redaction, and rollback boundaries.
 
   tasks:
     - Break work into small, implementation-ready steps.
     - Keep tasks reviewable and ordered by dependency.
-    - Separate project setup, domain modeling, repositories, UI foundations, core modules, AI features, and polish.
+    - Validate the affected component and shared contracts. Use PostgreSQL integration tests when applicable.
     - Avoid tasks that are too broad, vague, or impossible to verify.
     - Prefer implementation tasks that can be completed, reviewed, and committed as small coherent units.
