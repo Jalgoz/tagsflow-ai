@@ -206,8 +206,10 @@ describe('tag hooks', () => {
       })
     })
 
-    expect(findOrCreateResult.result.current.data).toMatchObject({
-      name: 'Frontend',
+    await waitFor(() => {
+      expect(findOrCreateResult.result.current.data).toMatchObject({
+        name: 'Frontend',
+      })
     })
   })
 })
