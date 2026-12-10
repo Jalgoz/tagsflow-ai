@@ -71,7 +71,7 @@ export const App = () => {
                             subtasks: repositories.subtasks,
                           }}
                         >
-                          <BrowserRouter>
+                          <BrowserRouter basename={import.meta.env.BASE_URL}>
                             <Routes>
                               <Route path="/" element={<AppShell />}>
                                 <Route element={<OnboardingGate />}>
