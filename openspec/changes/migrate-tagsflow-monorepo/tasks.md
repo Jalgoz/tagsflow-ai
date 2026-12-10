@@ -12,5 +12,5 @@
 
 ## 3. Verify and publish
 
-- [ ] 3.1 Verify ancestry, source preservation, frontend checks, and strict OpenSpec validation.
+- [x] 3.1 Verify ancestry, source preservation, frontend checks, and strict OpenSpec validation.
 - [ ] 3.2 Update the primary main branch and verify hosted workflows.
