@@ -1,0 +1,62 @@
+schema: spec-driven
+
+context: |
+  Project: TagsFlow AI Backend
+
+  This repository implements the backend technical side of the approved TagsFlow AI Cloud MVP.
+  The master product contract remains in Jalgoz/tagsflow-ai under the
+  define-tagsflow-ai-cloud-mvp OpenSpec change. The current frontend behavior is the compatibility
+  baseline unless the Cloud contract explicitly changes persistence, identity, or collaboration.
+
+  Product direction:
+  - Online-first collaborative project-management product for individual developers, freelancers,
+    technical students, and small technical teams.
+  - PostgreSQL becomes business-data source of truth after confirmed migration cutover.
+  - Users can belong to multiple workspaces; a workspace may contain no more than 20 combined ACTIVE
+    and relevant INVITED/pending memberships.
+  - Authentication uses Keycloak OIDC Authorization Code Flow with PKCE and a Spring Boot BFF session.
+  - TagsFlow owns application authorization and workspace/project resource isolation.
+  - Groq is the only functional Cloud MVP AI provider; credentials are user-owned, encrypted, write-only,
+    and never included in logs, errors, traces, audits, or backups.
+
+  Technical direction:
+  - Java 17, Spring Boot 4.1.x target, Spring Boot 4.0.5 fallback only after documented compatibility failure.
+  - Modular monolith with lightweight hexagonal architecture and Spring Modulith 2.1.x boundary verification.
+  - Spring MVC, PostgreSQL 18.x, Spring Data JPA/Hibernate, Flyway, Maven Wrapper, OpenAPI 3.1,
+    Actuator, Micrometer, structured logging, and OpenTelemetry preparation.
+  - Domain code does not depend on Spring, JPA, Jackson, HTTP, Keycloak, Groq, or PostgreSQL.
+  - REST lives under /api/v1. API, domain, and persistence models stay separate.
+  - Use UUIDs, UTC timestamps, DATE business dates, workspace-scoped queries, transactional aggregates,
+    optimistic locking with expectedVersion, RFC 9457 Problem Details, stable error codes, correlationId,
+    and fieldErrors.
+
+  Exclusions:
+  - No offline editing, synchronization, WebSockets, microservices, Kafka, RabbitMQ, Redis without evidence,
+    Kubernetes, multi-region architecture, custom roles/workflows, billing, attachments, comments/chat/mentions,
+    automatic notifications, public third-party API, autonomous AI mutation, initial OpenAI/Anthropic adapters,
+    external search, or heavy analytics.
+
+rules:
+  proposal:
+    - Keep each change limited to one roadmap capability or smaller independently reviewable slice.
+    - Reference the Cloud MVP product contract and state which contract requirements it derives from.
+    - Do not introduce product behavior, entities, roles, or endpoints not approved by the Cloud contract.
+    - State explicit exclusions and rollback or migration boundaries where relevant.
+
+  specs:
+    - Write testable requirements with unambiguous SHALL/MUST language and scenarios.
+    - Keep canonical endpoint schemas in backend-focused changes; do not create a competing frontend contract.
+    - Cover authorization, tenant isolation, validation, errors, concurrency, and secrecy where the capability touches them.
+    - Preserve existing frontend behavior unless the Cloud contract explicitly authorizes a model transition.
+
+  design:
+    - Preserve modular-monolith and lightweight hexagonal boundaries.
+    - Keep domain, HTTP DTO, and persistence models separate.
+    - Document compatibility evidence before changing approved dependency versions.
+    - Identify transaction, idempotency, security, logging/redaction, and rollback boundaries.
+
+  tasks:
+    - Split work into focused, dependency-ordered, verifiable implementation units.
+    - Do not include a task that builds the whole Cloud MVP.
+    - Include validation appropriate to the capability, including PostgreSQL Testcontainers and authorization checks when relevant.
+    - Do not include production secrets or vendor choices outside the approved roadmap.
