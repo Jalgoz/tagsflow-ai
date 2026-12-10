@@ -1,0 +1,46 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'openspec/**'
+      - 'AGENTS.md'
+      - '.gitignore'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'openspec/**'
+      - 'AGENTS.md'
+      - '.gitignore'
+      - '.github/workflows/backend-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.22.1'
+      - name: Validate the root OpenSpec workspace
+        run: npx --yes --package @fission-ai/openspec@1.3.1 openspec validate --all --strict
+      - uses: actions/setup-java@v6
+        if: hashFiles('backend/pom.xml') != ''
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Compile and test with Maven Wrapper
+        if: hashFiles('backend/pom.xml') != ''
+        working-directory: backend
+        run: bash ./mvnw --batch-mode verify

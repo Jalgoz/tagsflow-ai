@@ -1,5 +1,5 @@
 <div align="center">
-  <img alt="TagsFlow AI Logo" src="public/favicon.ico" width="100" />
+  <img alt="TagsFlow AI Logo" src="frontend/public/favicon.svg" width="100" />
   <h1>TagsFlow AI</h1>
   <p><strong>An AI-powered project management application built for individual developers, freelancers, and small technical teams.</strong></p>
 </div>
@@ -13,8 +13,7 @@ TagsFlow AI is a modern project management tool that combines traditional produc
 This application provides a comprehensive suite of tools, including project dashboards, global task views, and Kanban boards. What sets it apart is its **AI Insights** engine, which can automatically generate subtasks, suggest task priorities, and provide actionable project summaries with risk assessments.
 
 > [!NOTE]
-> **Frontend MVP Version**  
-> This is currently the frontend-only MVP version of the application. All business data is stored locally in your browser (Local Storage). A backend will be added in the future to complete the application, enabling cloud sync, real authentication, and multi-user collaboration!
+> The current application stores business data in browser Local Storage. Backend Phase 2 is specified in OpenSpec and awaits implementation.
 
 ## ✨ Key Features
 
@@ -31,15 +30,23 @@ This application provides a comprehensive suite of tools, including project dash
 
 ## 🏗️ Architecture
 
-TagsFlow AI is built using a modern **Ports and Adapters (Hexagonal)** frontend architecture to ensure a smooth transition when the backend is introduced.
+TagsFlow AI is a monorepo. The frontend uses Ports and Adapters so its local repositories can be replaced with HTTP adapters in later Cloud phases.
+
+| Path | Responsibility |
+| --- | --- |
+| `frontend/` | React app, assets, tests, and npm build |
+| `backend/` | Backend instructions and future Java project |
+| `openspec/` | Shared configuration, product contract, active changes, and archives |
+| `docs/` | Repository migration and deployment notes |
+| `.github/workflows/` | Frontend CI, backend CI, and standalone Pages deployment |
 
 ### Tech Stack
-- **Framework**: React 18 + TypeScript + Vite
-- **Routing**: React Router v6
+- Frontend framework and build use React 19.2.6, TypeScript 6.0.3, and Vite 8.0.13, as pinned in the lockfile.
+- Routing uses React Router 7.15.1.
 - **State Management**:
   - TanStack Query (Server State & Async orchestration)
   - Zustand (Global UI State)
-- **Styling**: Tailwind CSS + Lucide Icons
+- Styling uses Tailwind CSS 4.3.0.
 - **Forms & Validation**: React Hook Form + Zod
 - **Drag & Drop**: dnd-kit
 
@@ -49,23 +56,25 @@ TagsFlow AI is built using a modern **Ports and Adapters (Hexagonal)** frontend 
 3. **Domain Layer**: Core business rules, entities, and port interfaces.
 4. **Infrastructure Layer**: Implementations of ports (e.g., Local Storage repositories, Groq AI Provider).
 
+The planned backend uses Java 17, Maven Wrapper, a Spring Boot modular monolith, PostgreSQL 18.x, Flyway, and Keycloak. The [Phase 2 proposal](openspec/changes/establish-backend-foundation/proposal.md) records target versions and the compatibility checks. The [Cloud design](openspec/changes/define-tagsflow-ai-cloud-mvp/design.md) describes the future same-origin frontend and API, Keycloak's authentication origin, and single-region deployment. Hosting selection is scheduled for Phase 13.
+
 ## ⚙️ How to Setup & Run
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) (v18 or higher recommended)
-- `npm` or `yarn`
+- Node.js 22.22.1 and npm match CI.
+- OpenSpec CLI 1.3.1 for specification validation.
 
 ### Installation
 
 1. **Clone the repository:**
    ```bash
-   git clone <repository-url>
-   cd tagsflow-ai
+   git clone https://github.com/Jalgoz/tagsflow-ai.git
+   cd tagsflow-ai/frontend
    ```
 
 2. **Install dependencies:**
    ```bash
-   npm install
+   npm ci
    ```
 
 3. **Start the development server:**
@@ -76,6 +85,14 @@ TagsFlow AI is built using a modern **Ports and Adapters (Hexagonal)** frontend 
 4. **Open the app:**
    Open your browser and navigate to `http://localhost:5173`.
 
+Run `npm run lint`, `npm run test`, and `npm run build` from `frontend/`. Run `openspec validate --all --strict` from the repository root. Backend CI currently validates the specifications and will run Maven Wrapper verification once `backend/pom.xml` exists.
+
+## Branches and deployment
+
+- `main` is the full-stack development line. Frontend and backend CI run independently according to file paths.
+- `standalone` keeps the frontend at the branch root. Its GitHub Actions deployment publishes the [standalone demo](https://jalgoz.github.io/tagsflow-ai/). Run npm commands from the root when working on that branch.
+- For a manual Pages deploy, select the standalone deployment workflow in Actions and choose `standalone`. See the [maintenance notes](docs/monorepo.md) for the deployment policy and migration history.
+
 ## 🤖 Configuring the AI (Groq API Key)
 
 To unlock the AI features, you need to configure a Groq API Key. 
@@ -85,10 +102,10 @@ To unlock the AI features, you need to configure a Groq API Key.
 3. Scroll down to the **AI Configuration** section.
 4. Paste your Groq API Key into the input field and click **Save**.
 5. You can use the **Test Connection** button to ensure the key is working.
-6. Select your preferred Groq model (e.g., `llama3-70b-8192` or `mixtral-8x7b-32768`).
+6. Select a model from the available Groq models.
 
 > [!IMPORTANT]
-> Your Groq API key is stored securely in your browser's Local Storage. It is **never** sent anywhere other than directly to the Groq API, and it is excluded when you export your app data backups.
+> The standalone frontend stores your Groq API key in browser Local Storage, uses it for requests to Groq, and excludes it from exported data backups.
 
 ## 📖 How to Use the App
 
