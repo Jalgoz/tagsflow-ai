@@ -46,7 +46,8 @@ Load ONLY:
    - UX guardrails (shared `ConfirmDialog`, shared toasts, required field `*`, mutually exclusive edit/create/delete states) or API guardrails (RFC 9457 Problem Details, `expectedVersion`, transactional boundaries).
 4. **Test Quality & Recurring Learnings**
    - Are tests testing real behavior (not tautological mocks)? Do they cover negative/edge cases?
-   - Does the diff repeat any anti-pattern listed in `.harness/learnings/*.md`? If so, explicitly cite `relatedLearningId: "LRN-..."` so `Learning Agent` can track recurrence and propose a permanent guardrail.
+   - Does the diff repeat any anti-pattern listed in `.harness/learnings/*.md`? If so, explicitly cite `relatedLearningId: "LRN-..."` so `Learning Agent` can increment its recurrence counter and propose a permanent guardrail.
+   - If you uncover a **new reusable mistake** (e.g., forgetting arrow functions, wrong state-mutation timing, layer leakage), flag it clearly in your finding so `Learning Agent` records it in `.harness/learnings/<domain>.md` after the run (you remain strictly read-only and never edit `.harness/learnings/` yourself).
 
 ---
 

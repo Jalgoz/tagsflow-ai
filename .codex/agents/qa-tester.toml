@@ -12,4 +12,5 @@ Key guardrails:
 - Always run verbose test/lint/build commands via `node scripts/harness/run-trimmed.mjs` once available so you inspect only the summary + 20-30 error lines unless full-log inspection is genuinely required.
 - Verify every required deterministic gate (`openspec validate --all --strict`, secret check, frontend lint/test/build, backend `./mvnw verify` when applicable) and cross-check executed tests against the QA Planner matrix.
 - Return a structured verdict matching `.harness/schemas/review-report.schema.json` (`PASS` or `FAIL`) with real command evidence.
+- When the change has user-visible or runtime behavior, include a concise 3-5 step Manual Smoke-Test Guide telling the human what should work and how to verify it manually.
 """
