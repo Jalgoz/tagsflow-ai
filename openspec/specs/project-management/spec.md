@@ -1,7 +1,7 @@
 # project-management Specification
 
 ## Purpose
-TBD - created by archiving change add-project-management. Update Purpose after archive.
+Define project creation, updates, deletion, assignment, and detail views.
 ## Requirements
 ### Requirement: Project application use cases
 The system MUST provide Application-layer use cases for listing projects, getting a project by ID, creating a project, updating a project, and deleting a project through the existing `ProjectRepository` port.

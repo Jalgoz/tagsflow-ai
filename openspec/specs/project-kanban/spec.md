@@ -1,7 +1,7 @@
 # project-kanban Specification
 
 ## Purpose
-TBD - created by archiving change add-project-kanban. Update Purpose after archive.
+Define interactive project Kanban behavior and task status movement.
 ## Requirements
 ### Requirement: Project Kanban tab
 The system MUST replace the Project Detail > Kanban placeholder with a functional project-scoped Kanban board that loads task-related business data through Application-layer hooks.

@@ -16,7 +16,9 @@ The Cloud MVP SHALL implement Groq as the only functional AI provider. The AI mo
 ### Requirement: User-owned encrypted AI credentials
 Each user SHALL provide their own Groq credential. An `AIProviderCredential` SHALL belong to an `AppUser`, never to a workspace, project, or shared application account. The backend SHALL encrypt credential material with AES-256-GCM using an environment-provided master key before persistence. The raw key SHALL be write-only over HTTP: clients may submit or replace it, but no API response, query, export, or frontend state may return it.
 
-The credential boundary SHALL support safe deletion and replacement, provider/model metadata that is not secret, encryption key version metadata, and operational failure without exposing ciphertext, plaintext, or authorization headers.
+#### Scenario: Credential management is requested
+- **WHEN** a user replaces or deletes a stored credential or views its metadata
+- **THEN** The credential boundary SHALL support safe deletion and replacement, provider/model metadata that is not secret, encryption key version metadata, and operational failure without exposing ciphertext, plaintext, or authorization headers.
 
 #### Scenario: User saves a Groq key
 - **WHEN** an authenticated user submits a valid Groq credential through the approved settings/API flow
@@ -41,7 +43,9 @@ The credential boundary SHALL support safe deletion and replacement, provider/mo
 ### Requirement: Secret-safe provider execution boundary
 The backend SHALL decrypt a user-owned credential only inside the authorized provider execution boundary and only for the operation that requires it. Provider requests SHALL use bounded, explicitly authorized context. The frontend SHALL never call Groq directly or send a raw credential to a project/task component.
 
-Raw prompts, raw provider responses, API keys, ciphertext, authorization headers, session cookies, access tokens, refresh tokens, and authorization codes SHALL never appear in logs, Problem Details, audit events, traces, metrics labels, backups, migration payloads, or support exports.
+#### Scenario: Provider execution produces operational output
+- **WHEN** an authorized provider request produces diagnostic, audit, export, or backup output
+- **THEN** Raw prompts, raw provider responses, API keys, ciphertext, authorization headers, session cookies, access tokens, refresh tokens, and authorization codes SHALL never appear in logs, Problem Details, audit events, traces, metrics labels, backups, migration payloads, or support exports.
 
 #### Scenario: Provider request is executed
 - **WHEN** the AI module calls Groq for an authorized operation
@@ -61,7 +65,9 @@ Raw prompts, raw provider responses, API keys, ciphertext, authorization headers
 ### Requirement: Structured AI input and response validation
 AI operations SHALL use bounded, provider-neutral input DTOs and prefer structured JSON responses from Groq. Responses SHALL be parsed and schema-validated before they are transformed into domain-friendly DTOs or presented for review. Frontend adapters SHALL retain the current Zod validation boundary for consumed structured data; backend/provider adapters SHALL enforce an equivalent schema boundary before application use.
 
-Project planner output SHALL contain top-level task suggestions only. Subtask generator output SHALL contain one-level subtask suggestions for the selected parent task. Priority suggestion output SHALL contain one supported priority and a concise reason. Project summary output SHALL contain read-only summary, risks, and next-step information and SHALL not be a mutation instruction.
+#### Scenario: AI output is interpreted by feature
+- **WHEN** a validated provider response is presented for an AI feature
+- **THEN** Project planner output SHALL contain top-level task suggestions only. Subtask generator output SHALL contain one-level subtask suggestions for the selected parent task. Priority suggestion output SHALL contain one supported priority and a concise reason. Project summary output SHALL contain read-only summary, risks, and next-step information and SHALL not be a mutation instruction.
 
 #### Scenario: Valid structured response arrives
 - **WHEN** Groq returns parseable JSON matching the operation schema
@@ -126,7 +132,9 @@ AI operations SHALL require an authenticated session, an authorized workspace/pr
 ### Requirement: AI transient data and audit safety
 Additional instructions, raw prompts, raw responses, rejected outputs, and generated summaries SHALL remain transient unless they become approved domain data through the explicit human-review mutation path. They SHALL not be persisted in application entities, Local Storage backups, Cloud backups, `AuditEvent`, traces, or logs.
 
-Audit events for AI actions MAY record safe metadata such as actor, workspace, operation type, model identifier where non-secret, outcome category, resource IDs, duration category, and correlation ID. They SHALL not record prompt or response content.
+#### Scenario: An AI action is audited
+- **WHEN** an AI action emits an audit event
+- **THEN** Audit events for AI actions MAY record safe metadata such as actor, workspace, operation type, model identifier where non-secret, outcome category, resource IDs, duration category, and correlation ID. They SHALL not record prompt or response content.
 
 #### Scenario: AI operation is retried or cleared
 - **WHEN** the user retries, clears, cancels, or leaves an AI workflow

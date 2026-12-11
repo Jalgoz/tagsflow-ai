@@ -1,7 +1,7 @@
 # global-tasks-view Specification
 
 ## Purpose
-TBD - created by archiving change add-global-tasks-view. Update Purpose after archive.
+Define the global task view for reviewing, filtering, sorting, and editing existing tasks.
 ## Requirements
 ### Requirement: Global tasks route
 The system MUST replace the `/tasks` placeholder with a functional global tasks page that loads existing task-related business data through Application-layer hooks.

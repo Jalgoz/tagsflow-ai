@@ -1,7 +1,7 @@
 # ai-provider-foundation Specification
 
 ## Purpose
-TBD - created by archiving change add-ai-provider-foundation. Update Purpose after archive.
+Define provider resolution, local AI configuration, and secret-safe provider integration.
 ## Requirements
 ### Requirement: Provider-neutral AI provider resolution
 The system MUST provide application-level AI provider access that resolves provider implementations from current settings without requiring UI components to construct provider adapters.

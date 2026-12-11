@@ -1,7 +1,7 @@
 # dashboard-metrics Specification
 
 ## Purpose
-TBD - created by archiving change add-dashboard-metrics. Update Purpose after archive.
+Define the dashboard route and the project and task metrics it presents.
 ## Requirements
 ### Requirement: Dashboard route
 The system MUST replace the `/dashboard` placeholder with a functional dashboard page that summarizes existing local project and task health.

@@ -1,7 +1,7 @@
 # domain-model-and-rules Specification
 
 ## Purpose
-TBD - created by archiving change add-domain-model-and-rules. Update Purpose after archive.
+Define the local domain entities, invariants, and calculations shared by the frontend.
 ## Requirements
 ### Requirement: Domain entity types
 The system MUST define strict TypeScript domain types for `Project`, `Task`, `Subtask`, `ChecklistItem`, `Member`, `Tag`, `AppSettings`, and AI-facing DTOs in the Domain layer.

@@ -1,7 +1,7 @@
 # ai-subtask-generator Specification
 
 ## Purpose
-TBD - created by archiving change add-ai-subtask-generator. Update Purpose after archive.
+Define how users generate, review, and accept AI-assisted subtasks.
 ## Requirements
 ### Requirement: Task-scoped AI Subtask Generator entry point
 The system MUST provide an AI Subtask Generator workflow for existing parent tasks from a task-focused project surface.

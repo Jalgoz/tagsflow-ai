@@ -3,16 +3,18 @@
 ### Requirement: Approved backend compatibility matrix
 Phase 2 SHALL verify the following approved target matrix before later backend capabilities depend on it:
 
-- Java 17.
-- Spring Boot 4.1.x target.
-- Spring Modulith 2.1.x.
-- JUnit 6.1.2.
-- PostgreSQL 18.x.
-- Keycloak 26.7.x.
-- `springdoc-openapi` 3.0.3 or a compatible patch release.
-- OpenAPI 3.1.
-
-Spring Boot 4.0.5 SHALL be the only permitted fallback for the Spring Boot target and SHALL be selected only after the compatibility gate records a 4.1.x failure. No approved version SHALL be silently changed, downgraded, or replaced by a transitive default.
+#### Scenario: The target stack is selected
+- **WHEN** the team selects concrete versions for the Phase 2 compatibility check
+- **THEN** the target matrix SHALL include:
+  - Java 17.
+  - Spring Boot 4.1.x target.
+  - Spring Modulith 2.1.x.
+  - JUnit 6.1.2.
+  - PostgreSQL 18.x.
+  - Keycloak 26.7.x.
+  - `springdoc-openapi` 3.0.3 or a compatible patch release.
+  - OpenAPI 3.1.
+- **THEN** Spring Boot 4.0.5 SHALL be the only permitted fallback for the Spring Boot target and SHALL be selected only after the compatibility gate records a 4.1.x failure. No approved version SHALL be silently changed, downgraded, or replaced by a transitive default.
 
 #### Scenario: Target matrix passes
 - **WHEN** the compatibility gate succeeds with the approved target matrix
@@ -27,7 +29,9 @@ Spring Boot 4.0.5 SHALL be the only permitted fallback for the Spring Boot targe
 ### Requirement: Cross-tool compatibility evidence
 The compatibility gate SHALL record evidence that the selected stack can perform a clean Java 17 build, execute JUnit 6.1.2 tests, run Spring Modulith boundary verification, start PostgreSQL-backed integration testing, serialize through the selected Spring Boot/Jackson 3 stack, start `springdoc-openapi` and Swagger UI in a non-production profile, and consume an OpenAPI 3.1 sample contract through OpenAPI Generator.
 
-The evidence SHALL include the command or automated check, result, tested versions, and relevant safe diagnostics. It SHALL NOT include secrets, tokens, cookies, authorization codes, raw provider content, or private environment values.
+#### Scenario: Compatibility evidence is captured
+- **WHEN** the required compatibility checks run
+- **THEN** The evidence SHALL include the command or automated check, result, tested versions, and relevant safe diagnostics. It SHALL NOT include secrets, tokens, cookies, authorization codes, raw provider content, or private environment values.
 
 #### Scenario: Gate evidence is reviewed
 - **WHEN** Phase 2 review evaluates the compatibility gate

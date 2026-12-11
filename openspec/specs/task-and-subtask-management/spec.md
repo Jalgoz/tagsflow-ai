@@ -1,7 +1,7 @@
 # task-and-subtask-management Specification
 
 ## Purpose
-TBD - created by archiving change add-task-and-subtask-management. Update Purpose after archive.
+Define task and subtask editing, checklists, assignments, and completion rules.
 ## Requirements
 ### Requirement: Task application use cases
 The system MUST provide Application-layer task use cases for listing tasks, listing tasks by project, getting a task by ID, creating a task, updating a task, deleting a task, updating task status, updating task assignee, updating task tags, and updating task checklist through the existing `TaskRepository` port.

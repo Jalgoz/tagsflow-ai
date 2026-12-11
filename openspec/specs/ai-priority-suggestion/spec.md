@@ -1,7 +1,7 @@
 # ai-priority-suggestion Specification
 
 ## Purpose
-TBD - created by archiving change add-ai-priority-suggestion. Update Purpose after archive.
+Define the review and acceptance flow for AI-generated task priority suggestions.
 ## Requirements
 ### Requirement: Task-scoped AI Priority Suggestion entry point
 The system MUST provide an AI Priority Suggestion workflow for one existing top-level task at a time from a task-focused Project Detail surface.

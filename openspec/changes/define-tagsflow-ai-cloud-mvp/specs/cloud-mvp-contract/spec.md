@@ -3,7 +3,9 @@
 ### Requirement: Cloud MVP product vision and source of truth
 TagsFlow AI Cloud MVP SHALL serve individual developers, freelancers, technical students, and small technical teams that need practical project planning and work tracking with AI assistance. The combined count of `ACTIVE` memberships and relevant `INVITED`/pending memberships in a workspace MUST NOT exceed 20; pending invitations that count as relevant are included in that combined total, not added on top of it.
 
-After a pre-import plan confirmation, a successful transactional local-data import, and a separate post-import Cloud cutover confirmation, PostgreSQL SHALL be the business-data source of truth. The application SHALL be online-first; Local Storage SHALL no longer be the active source of truth after cutover, offline editing SHALL be out of scope, and bidirectional synchronization SHALL not be required.
+#### Scenario: A user transitions to Cloud
+- **WHEN** a user performs the approved migration from Local Storage
+- **THEN** After a pre-import plan confirmation, a successful transactional local-data import, and a separate post-import Cloud cutover confirmation, PostgreSQL SHALL be the business-data source of truth. The application SHALL be online-first; Local Storage SHALL no longer be the active source of truth after cutover, offline editing SHALL be out of scope, and bidirectional synchronization SHALL not be required.
 
 #### Scenario: User belongs to the supported Cloud audience
 - **WHEN** an individual developer, freelancer, technical student, or small technical team uses TagsFlow AI
@@ -27,7 +29,9 @@ After a pre-import plan confirmation, a successful transactional local-data impo
 ### Requirement: Identity provider and server-side browser session
 The Cloud MVP SHALL use real application users authenticated by Keycloak through OIDC Authorization Code Flow with PKCE. Spring Boot SHALL act as the BFF and confidential client. React SHALL not store access tokens, refresh tokens, or authorization codes.
 
-Browser authentication SHALL be represented to the frontend by a server-side session cookie that is Secure and HttpOnly with an explicitly chosen SameSite policy. Keycloak SHALL own passwords, password recovery, MFA capabilities, and upstream identity providers. TagsFlow SHALL own application authorization.
+#### Scenario: Identity and session responsibilities are applied
+- **WHEN** a user authenticates and the application establishes a browser session
+- **THEN** Browser authentication SHALL be represented to the frontend by a server-side session cookie that is Secure and HttpOnly with an explicitly chosen SameSite policy. Keycloak SHALL own passwords, password recovery, MFA capabilities, and upstream identity providers. TagsFlow SHALL own application authorization.
 
 #### Scenario: User signs in
 - **WHEN** an unauthenticated user starts the Cloud sign-in flow
@@ -77,7 +81,9 @@ An invitation SHALL be able to exist before the invited person has an AppUser. I
 ### Requirement: Workspace and project authorization model
 TagsFlow SHALL enforce application authorization separately from Keycloak authentication. OWNER and ADMIN SHALL manage collaboration according to the approved workspace permission model. MEMBER access SHALL be restricted to assigned projects where project-scoped access applies.
 
-Projects, tasks, subtasks, tags, invitations, credentials, imports, and audit events SHALL be readable or mutable only through an authorized workspace context. A task or subtask assignee SHALL be a workspace member and a member of the relevant project.
+#### Scenario: A workspace resource is accessed or assigned
+- **WHEN** a request reads or mutates a workspace resource or changes an assignee
+- **THEN** Projects, tasks, subtasks, tags, invitations, credentials, imports, and audit events SHALL be readable or mutable only through an authorized workspace context. A task or subtask assignee SHALL be a workspace member and a member of the relevant project.
 
 #### Scenario: OWNER or ADMIN manages collaboration
 - **WHEN** an authorized OWNER or ADMIN performs an allowed membership, invitation, or project-membership action
@@ -102,18 +108,21 @@ Projects, tasks, subtasks, tags, invitations, credentials, imports, and audit ev
 ### Requirement: Cloud domain entities and persisted relationships
 The Cloud domain SHALL define the following entities with externally exposed UUID identifiers, explicit relationships, and domain/application fields separate from HTTP and persistence representations:
 
-- `AppUser`: the TagsFlow application identity linked to a stable Keycloak subject, with allowed profile/display data and lifecycle timestamps; it SHALL not contain passwords or raw provider credentials.
-- `Workspace`: the tenant boundary with name/identity data, lifecycle timestamps, version, and memberships; its membership policy SHALL enforce the OWNER invariant and MUST NOT permit a combined `ACTIVE` plus relevant `INVITED`/pending membership count above 20.
-- `WorkspaceMembership`: the relationship between a workspace and an AppUser or pending invitation, with role (`OWNER`, `ADMIN`, or `MEMBER`), membership state, timestamps, version, and project memberships where applicable.
-- `WorkspaceInvitation`: an expiring, single-use invitation associated with a workspace, invitee identity, role, lifecycle state, and pending project/assignment intent; raw invitation secrets SHALL not be persisted or exposed in logs.
-- `Project`: workspace-owned project metadata preserving title, description, objective, in-scope content, out-of-scope content, status, start date, due date, version, and persisted project-membership relationships.
-- `Task`: a project-owned work item preserving title, description, in-scope content, out-of-scope content, priority, fixed workflow status, start date, due date, one optional assignee, workspace-scoped tag relationships, ordered checklist items, version, and a persisted project relationship.
-- `Subtask`: a task-owned complete work item preserving task-level task fields, one optional assignee, tags, ordered checklist items, version, and a required parent task relationship with no parent-subtask relationship.
-- `ChecklistItem`: an ordered item belonging to a task or subtask with text and completed state only; it SHALL not contain due date, priority, assignee, workflow status, or other task-like fields.
-- `Tag`: a reusable workspace-scoped catalog entry with a normalized uniqueness rule and display name; a tag assignment SHALL use a relational relationship rather than a copied free-form value.
-- `AIProviderCredential`: a user-owned credential record identifying the provider and encrypted secret material/key version/metadata; the raw secret SHALL never be an API response field.
-- `LocalDataImport`: metadata for a local snapshot import, including workspace, initiator, source version, source hash/import identity, idempotency identity, status, safe summary, and timestamps; it SHALL not be a raw backup or secret archive.
-- `AuditEvent`: a tenant-scoped or security-scoped record of a material actor/action/outcome/target event with timestamp, correlation ID, and safe metadata; it SHALL not contain secrets, raw prompts, raw responses, cookies, tokens, or authorization codes.
+#### Scenario: Cloud entity contracts are defined
+- **WHEN** a focused Cloud change defines or persists one of the domain entities
+- **THEN** the entity contracts SHALL preserve these definitions:
+  - `AppUser`: the TagsFlow application identity linked to a stable Keycloak subject, with allowed profile/display data and lifecycle timestamps; it SHALL not contain passwords or raw provider credentials.
+  - `Workspace`: the tenant boundary with name/identity data, lifecycle timestamps, version, and memberships; its membership policy SHALL enforce the OWNER invariant and MUST NOT permit a combined `ACTIVE` plus relevant `INVITED`/pending membership count above 20.
+  - `WorkspaceMembership`: the relationship between a workspace and an AppUser or pending invitation, with role (`OWNER`, `ADMIN`, or `MEMBER`), membership state, timestamps, version, and project memberships where applicable.
+  - `WorkspaceInvitation`: an expiring, single-use invitation associated with a workspace, invitee identity, role, lifecycle state, and pending project/assignment intent; raw invitation secrets SHALL not be persisted or exposed in logs.
+  - `Project`: workspace-owned project metadata preserving title, description, objective, in-scope content, out-of-scope content, status, start date, due date, version, and persisted project-membership relationships.
+  - `Task`: a project-owned work item preserving title, description, in-scope content, out-of-scope content, priority, fixed workflow status, start date, due date, one optional assignee, workspace-scoped tag relationships, ordered checklist items, version, and a persisted project relationship.
+  - `Subtask`: a task-owned complete work item preserving task-level task fields, one optional assignee, tags, ordered checklist items, version, and a required parent task relationship with no parent-subtask relationship.
+  - `ChecklistItem`: an ordered item belonging to a task or subtask with text and completed state only; it SHALL not contain due date, priority, assignee, workflow status, or other task-like fields.
+  - `Tag`: a reusable workspace-scoped catalog entry with a normalized uniqueness rule and display name; a tag assignment SHALL use a relational relationship rather than a copied free-form value.
+  - `AIProviderCredential`: a user-owned credential record identifying the provider and encrypted secret material/key version/metadata; the raw secret SHALL never be an API response field.
+  - `LocalDataImport`: metadata for a local snapshot import, including workspace, initiator, source version, source hash/import identity, idempotency identity, status, safe summary, and timestamps; it SHALL not be a raw backup or secret archive.
+  - `AuditEvent`: a tenant-scoped or security-scoped record of a material actor/action/outcome/target event with timestamp, correlation ID, and safe metadata; it SHALL not contain secrets, raw prompts, raw responses, cookies, tokens, or authorization codes.
 
 #### Scenario: Create a project with tasks
 - **WHEN** a valid Cloud project and task set is stored
@@ -138,7 +147,9 @@ The Cloud domain SHALL define the following entities with externally exposed UUI
 ### Requirement: Preserved domain rules and fixed workflow
 The Cloud MVP SHALL preserve the current frontend domain behavior and rules unless this Cloud contract explicitly changes persistence, identity, or collaboration. Project statuses SHALL remain `active`, `paused`, and `completed`. Task and subtask statuses SHALL remain exactly `backlog`, `todo`, `in_progress`, `blocked`, `review`, and `done`. Priorities SHALL remain `low`, `medium`, `high`, and `urgent`. Custom workflows SHALL be outside the Cloud MVP.
 
-Projects SHALL contain many tasks through persisted relationships. Tasks SHALL contain zero or many subtasks. Subtasks SHALL remain exactly one level deep. Tags SHALL be reusable at workspace scope. Tasks and subtasks SHALL have at most one assignee. Progress SHALL be derived and not persisted: a task without subtasks is 0% unless done, a task with subtasks is completed subtasks divided by total subtasks, and project progress is the average of top-level task progress.
+#### Scenario: Domain relationships and progress are evaluated
+- **WHEN** a Cloud task or project is stored or its progress is displayed
+- **THEN** Projects SHALL contain many tasks through persisted relationships. Tasks SHALL contain zero or many subtasks. Subtasks SHALL remain exactly one level deep. Tags SHALL be reusable at workspace scope. Tasks and subtasks SHALL have at most one assignee. Progress SHALL be derived and not persisted: a task without subtasks is 0% unless done, a task with subtasks is completed subtasks divided by total subtasks, and project progress is the average of top-level task progress.
 
 #### Scenario: Calculate task and project progress
 - **WHEN** a project contains top-level tasks with and without subtasks
@@ -159,9 +170,10 @@ Projects SHALL contain many tasks through persisted relationships. Tasks SHALL c
 ### Requirement: Frontend behavior compatibility baseline
 The Cloud contract SHALL preserve the approved current frontend routes and behavior while replacing the data/session adapters in later focused changes. The baseline routes are `/dashboard`, `/projects`, `/projects/:projectId`, `/tasks`, `/kanban`, `/members`, and `/settings`. Project Detail SHALL retain Overview, Tasks, Kanban, and AI Insights tabs.
 
-Dashboard metrics and project progress SHALL remain derived from current projects, tasks, and subtasks. Global Tasks SHALL continue to support search, filtering, sorting, existing-task editing, deletion, and subtask expansion, but not global task creation. Members/Tags, Settings, local backup/import, demo onboarding, AI planner, AI subtask generation, AI priority suggestion, and read-only AI project summary behavior SHALL remain aligned with the canonical frontend specifications until a focused Cloud change adapts their persistence or identity boundary.
-
-Destructive actions SHALL use the shared confirmation pattern. Successful create, update, delete, assignment, import, export, status-change, and AI actions SHALL use non-blocking success feedback where applicable. Required fields SHALL show visible markers and validation messages; an entity being edited SHALL not remain actionable underneath its edit surface.
+#### Scenario: Existing frontend flows are adapted for Cloud
+- **WHEN** an existing frontend flow is used or adapted to Cloud
+- **THEN** Dashboard metrics and project progress SHALL remain derived from current projects, tasks, and subtasks. Global Tasks SHALL continue to support search, filtering, sorting, existing-task editing, deletion, and subtask expansion, but not global task creation. Members/Tags, Settings, local backup/import, demo onboarding, AI planner, AI subtask generation, AI priority suggestion, and read-only AI project summary behavior SHALL remain aligned with the canonical frontend specifications until a focused Cloud change adapts their persistence or identity boundary.
+- **THEN** Destructive actions SHALL use the shared confirmation pattern. Successful create, update, delete, assignment, import, export, status-change, and AI actions SHALL use non-blocking success feedback where applicable. Required fields SHALL show visible markers and validation messages; an entity being edited SHALL not remain actionable underneath its edit surface.
 
 #### Scenario: Existing project workflow is used after Cloud adaptation
 - **WHEN** an authenticated user opens Projects or Project Detail through the Cloud data adapter
@@ -181,7 +193,9 @@ Destructive actions SHALL use the shared confirmation pattern. Successful create
 ### Requirement: Kanban behavior and read-only global boundaries
 The Cloud MVP SHALL preserve the configuration-driven fixed Kanban columns `backlog`, `todo`, `in_progress`, `blocked`, `review`, and `done`. Project Kanban SHALL be interactive, support drag and drop, and allow task creation in the active project. Global Kanban SHALL aggregate authorized tasks across projects and support project filtering.
 
-Global Kanban SHALL support status-only drag and drop for existing tasks. It SHALL not create tasks, expose full task editing or deletion, mutate member or tag assignments, or provide subtask CRUD. Clicking a global task SHALL open read-only detail with explicit navigation to an existing task editing surface where available. Moving a task to `done` with pending subtasks SHALL require the existing confirmation flow.
+#### Scenario: A task is inspected or moved on Global Kanban
+- **WHEN** the user inspects or moves a task on Global Kanban
+- **THEN** Global Kanban SHALL support status-only drag and drop for existing tasks. It SHALL not create tasks, expose full task editing or deletion, mutate member or tag assignments, or provide subtask CRUD. Clicking a global task SHALL open read-only detail with explicit navigation to an existing task editing surface where available. Moving a task to `done` with pending subtasks SHALL require the existing confirmation flow.
 
 #### Scenario: Move a project Kanban task
 - **WHEN** a user drags a task to a different configured Project Kanban column
@@ -206,7 +220,9 @@ Global Kanban SHALL support status-only drag and drop for existing tasks. It SHA
 ### Requirement: Backend component and modular architecture
 The Cloud MVP backend definition SHALL target `backend/` in `Jalgoz/tagsflow-ai` using Java 17, Spring Boot, Spring MVC, PostgreSQL, Spring Data JPA/Hibernate, Flyway, Maven Wrapper, and a modular monolith architecture. Lightweight hexagonal architecture SHALL be used inside each module and Spring Modulith SHALL verify module boundaries.
 
-The initial modules SHALL be `identity`, `workspace`, `project`, `workitem`, `catalog`, `insights`, `ai`, `migration`, `audit`, `shared`, and `configuration`. The domain SHALL not depend on Spring, JPA, Jackson, HTTP, Keycloak, Groq, or PostgreSQL.
+#### Scenario: Software modules are established
+- **WHEN** the backend foundation lays out its initial modules
+- **THEN** The initial modules SHALL be `identity`, `workspace`, `project`, `workitem`, `catalog`, `insights`, `ai`, `migration`, `audit`, `shared`, and `configuration`. The domain SHALL not depend on Spring, JPA, Jackson, HTTP, Keycloak, Groq, or PostgreSQL.
 
 #### Scenario: Backend module is inspected
 - **WHEN** a future backend implementation is reviewed
@@ -225,7 +241,9 @@ The initial modules SHALL be `identity`, `workspace`, `project`, `workitem`, `ca
 ### Requirement: Contract-first REST API governance
 The Cloud API SHALL be REST under `/api/v1` and SHALL use OpenAPI 3.1 contract-first governance. The canonical OpenAPI contract SHALL live under `backend/`. The frontend SHALL consume a generated or synchronized contract snapshot.
 
-HTTP request/response DTOs, domain models, and persistence models SHALL remain separate. JPA entities SHALL never be exposed as API DTOs. Swagger UI SHALL be available for development/staging and SHALL not be public by default in production. Errors SHALL use RFC 9457 Problem Details with stable machine-readable error codes, `correlationId`, and `fieldErrors` for validation failures.
+#### Scenario: The HTTP interface is exposed
+- **WHEN** the backend publishes its HTTP contract, docs, or errors
+- **THEN** HTTP request/response DTOs, domain models, and persistence models SHALL remain separate. JPA entities SHALL never be exposed as API DTOs. Swagger UI SHALL be available for development/staging and SHALL not be public by default in production. Errors SHALL use RFC 9457 Problem Details with stable machine-readable error codes, `correlationId`, and `fieldErrors` for validation failures.
 
 #### Scenario: Frontend calls a Cloud operation
 - **WHEN** the adapted frontend invokes a supported Cloud operation
@@ -245,7 +263,9 @@ HTTP request/response DTOs, domain models, and persistence models SHALL remain s
 ### Requirement: Relational consistency, tenancy, and concurrency
 Cloud business records SHALL use UUID identifiers externally, UTC timestamps, and `DATE` for business start and due dates. Relationships SHALL use relational foreign keys and join tables instead of persisted arrays of IDs. All reads and writes SHALL be workspace-scoped, and project-scoped policies SHALL be applied before returning or mutating resources.
 
-Relevant mutable operations SHALL use optimistic locking with a version value and require `expectedVersion`. A stale mutation SHALL return HTTP 409 with `RESOURCE_VERSION_CONFLICT`. Aggregate operations SHALL be transactional. Batch AI-accepted creation SHALL be atomic. Batch creation and local-data imports SHALL require `Idempotency-Key`.
+#### Scenario: A versioned mutation or batch is processed
+- **WHEN** the API handles a relevant versioned mutation, batch, or import
+- **THEN** Relevant mutable operations SHALL use optimistic locking with a version value and require `expectedVersion`. A stale mutation SHALL return HTTP 409 with `RESOURCE_VERSION_CONFLICT`. Aggregate operations SHALL be transactional. Batch AI-accepted creation SHALL be atomic. Batch creation and local-data imports SHALL require `Idempotency-Key`.
 
 #### Scenario: Stale task update arrives
 - **WHEN** a task update contains an `expectedVersion` older than the persisted version
@@ -270,7 +290,9 @@ Relevant mutable operations SHALL use optimistic locking with a version value an
 ### Requirement: Security, privacy, and audit boundaries
 The Cloud MVP SHALL separate Keycloak authentication from TagsFlow application authorization. Resource isolation SHALL be enforced with tenant-scoped queries and project membership checks to prevent IDOR. Production SHALL use same-origin frontend/API deployment, CSRF protection for cookie-authenticated state changes, and a Secure/HttpOnly session cookie. Input SHALL be validated at the API boundary and domain/application invariants SHALL be enforced before persistence.
 
-Public errors SHALL be safe and shall not expose stack traces, SQL, provider payloads, credentials, cookies, tokens, authorization codes, raw prompts, or raw responses. Sensitive and expensive operations SHALL have rate-limiting expectations, including session actions, invitations, credential writes/tests, imports, and AI operations. Security and material business actions SHALL be represented by safe audit events; audit data SHALL not become a secret, prompt, response, or token archive.
+#### Scenario: Sensitive operations are handled
+- **WHEN** the API handles errors, sensitive operations, or security events
+- **THEN** Public errors SHALL be safe and shall not expose stack traces, SQL, provider payloads, credentials, cookies, tokens, authorization codes, raw prompts, or raw responses. Sensitive and expensive operations SHALL have rate-limiting expectations, including session actions, invitations, credential writes/tests, imports, and AI operations. Security and material business actions SHALL be represented by safe audit events; audit data SHALL not become a secret, prompt, response, or token archive.
 
 #### Scenario: Cookie-authenticated state change is submitted
 - **WHEN** the browser sends a state-changing request using the session cookie
@@ -295,7 +317,9 @@ Public errors SHALL be safe and shall not expose stack traces, SQL, provider pay
 ### Requirement: Backend testing and quality strategy
 Future backend implementation SHALL use JUnit 6.1.x, AssertJ, and Mockito for focused unit/application tests. Persistence and transaction tests SHALL use Testcontainers with PostgreSQL rather than H2. WireMock SHALL be used where external HTTP provider simulation is required.
 
-The quality strategy SHALL include Spring Modulith module-boundary tests, persistence/integration tests, authentication/session tests, workspace/project authorization and IDOR tests, optimistic-locking and idempotency tests, migration tests, secret-redaction tests, and focused E2E coverage for critical Cloud workflows.
+#### Scenario: Cloud coverage is planned
+- **WHEN** the team defines the backend quality strategy
+- **THEN** The quality strategy SHALL include Spring Modulith module-boundary tests, persistence/integration tests, authentication/session tests, workspace/project authorization and IDOR tests, optimistic-locking and idempotency tests, migration tests, secret-redaction tests, and focused E2E coverage for critical Cloud workflows.
 
 #### Scenario: Persistence tests run
 - **WHEN** backend persistence and transaction tests execute
@@ -314,9 +338,10 @@ The quality strategy SHALL include Spring Modulith module-boundary tests, persis
 ### Requirement: Development, deployment, and recovery posture
 Local development SHALL use Docker Compose for PostgreSQL and Keycloak dependencies. Local demo/seed data SHALL be deterministic, clearly non-production, and created through normal application paths. Production secrets SHALL never be committed; configuration SHALL be supplied by the environment or an approved secret manager.
 
-Production SHALL initially use one region and one application instance, with the frontend/API on the same application origin and Keycloak on its own authentication origin/subdomain. Actuator, Micrometer, structured logging, and OpenTelemetry preparation SHALL support safe operation without sensitive content. GitHub Actions SHALL be the direction for validation, build, security, migration/release gates, and deployment orchestration.
-
-Backups SHALL be encrypted and restore procedures SHALL be documented and tested. Before production release, the backend operational definition SHALL publish measurable RPO and RTO targets, verify them in restore drills, define rollback criteria, and document application/database migration rollback behavior. The initial posture SHALL not assume multi-region failover.
+#### Scenario: Cloud deployment and recovery are prepared
+- **WHEN** the team prepares the initial production release
+- **THEN** Production SHALL initially use one region and one application instance, with the frontend/API on the same application origin and Keycloak on its own authentication origin/subdomain. Actuator, Micrometer, structured logging, and OpenTelemetry preparation SHALL support safe operation without sensitive content. GitHub Actions SHALL be the direction for validation, build, security, migration/release gates, and deployment orchestration.
+- **THEN** Backups SHALL be encrypted and restore procedures SHALL be documented and tested. Before production release, the backend operational definition SHALL publish measurable RPO and RTO targets, verify them in restore drills, define rollback criteria, and document application/database migration rollback behavior. The initial posture SHALL not assume multi-region failover.
 
 #### Scenario: Developer starts local dependencies
 - **WHEN** a developer starts the approved local environment
@@ -336,11 +361,13 @@ Backups SHALL be encrypted and restore procedures SHALL be documented and tested
 ### Requirement: Component ownership and implementation governance
 The Cloud MVP SHALL preserve the following ownership of truth:
 
-- Root `openspec/`: master Cloud MVP product contract, user-facing behavior, and focused frontend and backend specifications.
-- `frontend/`: frontend implementation and consumed OpenAPI/client snapshot.
-- `backend/`: backend implementation, canonical OpenAPI, database model and migrations, authentication/session integration, authorization, security, and operations.
-
-The hierarchy SHALL be: Cloud MVP product contract; backend technical definition; canonical OpenAPI HTTP boundary; focused OpenSpec implementation changes; code and tests as implementation evidence. This definition SHALL not create the backend repository, archive `define-tagsflow-ai-mvp`, modify frontend production source, add dependencies, or introduce one implementation task for the complete Cloud MVP.
+#### Scenario: Implementation decisions are reviewed
+- **WHEN** a team proposes a change to the Cloud system
+- **THEN** the proposed change SHALL respect these component responsibilities:
+  - Root `openspec/`: master Cloud MVP product contract, user-facing behavior, and focused frontend and backend specifications.
+  - `frontend/`: frontend implementation and consumed OpenAPI/client snapshot.
+  - `backend/`: backend implementation, canonical OpenAPI, database model and migrations, authentication/session integration, authorization, security, and operations.
+- **THEN** The hierarchy SHALL be: Cloud MVP product contract; backend technical definition; canonical OpenAPI HTTP boundary; focused OpenSpec implementation changes; code and tests as implementation evidence. This definition SHALL not create the backend repository, archive `define-tagsflow-ai-mvp`, modify frontend production source, add dependencies, or introduce one implementation task for the complete Cloud MVP.
 
 #### Scenario: Frontend and backend ownership conflict is reviewed
 - **WHEN** a future change proposes a product behavior, API contract, or backend technical decision
@@ -355,18 +382,21 @@ The hierarchy SHALL be: Cloud MVP product contract; backend technical definition
 ### Requirement: Capability-level implementation roadmap
 The Cloud MVP roadmap SHALL be represented as capability-level phases in this order:
 
-1. Phase 2 - Backend foundation.
-2. Phase 3 - OpenAPI, Problem Details and Swagger.
-3. Phase 4 - Identity, BFF and session.
-4. Phase 5 - Workspaces, roles and invitations.
-5. Phase 6 - Projects end to end.
-6. Phase 7 - Catalog and assignments.
-7. Phase 8 - Tasks, subtasks and checklist.
-8. Phase 9 - Kanban, dashboard and concurrency.
-9. Phase 10 - Groq and BYOK backend migration.
-10. Phase 11 - Local-data migration and Cloud backups.
-11. Phase 12 - Hardening, observability and release readiness.
-12. Phase 13 - Deployment and observation.
+#### Scenario: The Cloud roadmap is ordered
+- **WHEN** the team plans focused Cloud changes
+- **THEN** the roadmap SHALL preserve this sequence:
+  1. Phase 2 - Backend foundation.
+  2. Phase 3 - OpenAPI, Problem Details and Swagger.
+  3. Phase 4 - Identity, BFF and session.
+  4. Phase 5 - Workspaces, roles and invitations.
+  5. Phase 6 - Projects end to end.
+  6. Phase 7 - Catalog and assignments.
+  7. Phase 8 - Tasks, subtasks and checklist.
+  8. Phase 9 - Kanban, dashboard and concurrency.
+  9. Phase 10 - Groq and BYOK backend migration.
+  10. Phase 11 - Local-data migration and Cloud backups.
+  11. Phase 12 - Hardening, observability and release readiness.
+  12. Phase 13 - Deployment and observation.
 
 #### Scenario: Roadmap phase is proposed
 - **WHEN** a team proposes work for one roadmap phase
@@ -378,9 +408,12 @@ The Cloud MVP roadmap SHALL be represented as capability-level phases in this or
 - **THEN** deployment and observation are evaluated only after identity, authorization, data, AI, migration, security, backups, and release-readiness gates are satisfied
 
 ### Requirement: Explicit Cloud MVP exclusions and material decisions
-The Cloud MVP SHALL exclude offline editing, bidirectional synchronization, WebSockets, realtime collaboration, microservices, Kafka, RabbitMQ, Redis unless future evidence requires it, Kubernetes, multi-region architecture, custom workspace/project roles, custom workflows, billing and subscriptions, attachments, comments, chat, mentions, automatic notifications, a public third-party API, autonomous AI mutations, initial OpenAI or Anthropic implementation, external search, and a data warehouse or heavy analytics.
+The Cloud MVP SHALL follow its approved exclusions and material architecture decisions.
 
-The material decisions SHALL remain: modular monolith instead of microservices; PostgreSQL instead of document persistence; Keycloak OIDC/BFF session instead of SPA token storage; online-first instead of offline synchronization; user-owned AI credentials instead of product-owned AI billing; contract-first OpenAPI; optimistic locking instead of last-write-wins; and no custom workflows in the initial Cloud MVP.
+#### Scenario: MVP scope and material decisions are evaluated
+- **WHEN** a proposed change is reviewed against the Cloud MVP
+- **THEN** The Cloud MVP SHALL exclude offline editing, bidirectional synchronization, WebSockets, realtime collaboration, microservices, Kafka, RabbitMQ, Redis unless future evidence requires it, Kubernetes, multi-region architecture, custom workspace/project roles, custom workflows, billing and subscriptions, attachments, comments, chat, mentions, automatic notifications, a public third-party API, autonomous AI mutations, initial OpenAI or Anthropic implementation, external search, and a data warehouse or heavy analytics.
+- **THEN** The material decisions SHALL remain: modular monolith instead of microservices; PostgreSQL instead of document persistence; Keycloak OIDC/BFF session instead of SPA token storage; online-first instead of offline synchronization; user-owned AI credentials instead of product-owned AI billing; contract-first OpenAPI; optimistic locking instead of last-write-wins; and no custom workflows in the initial Cloud MVP.
 
 #### Scenario: Out-of-scope feature is proposed
 - **WHEN** a future implementation proposal requests an excluded feature

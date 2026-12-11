@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: '22.22.1'
       - name: Validate the root OpenSpec workspace
-        run: npx --yes --package @fission-ai/openspec@1.3.1 openspec validate --all --strict
+        run: npx --yes --package @fission-ai/openspec@2.3.0 openspec validate --all --strict
       - uses: actions/setup-java@v6
         if: hashFiles('backend/pom.xml') != ''
         with:

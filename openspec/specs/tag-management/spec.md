@@ -1,7 +1,7 @@
 # tag-management Specification
 
 ## Purpose
-TBD - created by archiving change add-member-and-tag-management. Update Purpose after archive.
+Define the reusable tag catalog, tag assignment, and tag management workflows.
 ## Requirements
 ### Requirement: Tag application use cases
 The system MUST provide Application-layer use cases for listing tags, getting a tag by ID, creating a tag, updating a tag, deleting a tag, detecting whether a tag is used by tasks or subtasks, and finding or creating a tag by name.

@@ -1,7 +1,7 @@
 # project-foundation Specification
 
 ## Purpose
-TBD - created by archiving change implement-project-foundation. Update Purpose after archive.
+Define the frontend dependency baseline, application shell, and shared setup.
 ## Requirements
 ### Requirement: Foundation dependency baseline
 The system MUST include the frontend dependencies required for the TagsFlow AI foundation slice, including Tailwind CSS, React Router, TanStack Query, TanStack Table, Zustand, React Hook Form, Zod, dnd-kit, and Recharts.

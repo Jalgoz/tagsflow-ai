@@ -1,7 +1,7 @@
 # member-management Specification
 
 ## Purpose
-TBD - created by archiving change add-member-and-tag-management. Update Purpose after archive.
+Define local member management, assignment visibility, and removal behavior.
 ## Requirements
 ### Requirement: Member application use cases
 The system MUST provide Application-layer use cases for listing members, getting a member by ID, creating a member, updating a member, deleting a member, and detecting whether a member is assigned to projects, tasks, or subtasks before deletion.

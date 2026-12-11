@@ -1,7 +1,7 @@
 # ui-feedback-patterns Specification
 
 ## Purpose
-TBD - created by archiving change add-reusable-ui-feedback-patterns. Update Purpose after archive.
+Define the shared patterns for confirmation dialogs, toasts, and mutation feedback.
 ## Requirements
 ### Requirement: Reusable destructive confirmation dialog
 The system MUST provide a reusable `ConfirmDialog` component for destructive actions that require user confirmation.

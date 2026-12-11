@@ -14,9 +14,12 @@ The Cloud migration SHALL accept the versioned local database identified as `tag
 - **THEN** the current Cloud data and local snapshot remain unchanged
 
 ### Requirement: Pre-import plan and confirmation sequence
-The migration SHALL distinguish a pre-import plan confirmation from a post-import Cloud cutover confirmation. Before the first confirmation, the user-facing flow SHALL: detect the legacy `tagsflow_ai_db_v1` snapshot; offer or export a local backup; show source counts; select or create the destination workspace; resolve local-member mapping; resolve remaining members as invitations, omitted members, or unassigned work according to explicit user decisions; remove AI credentials and other secrets before upload; have the backend validate the source; and present the validated import/mapping plan.
+Migration SHALL distinguish the user's pre-import plan confirmation from the later Cloud cutover confirmation.
 
-The backend MAY receive a sanitized payload for non-writing preflight validation. It SHALL NOT create Cloud business data, membership records, invitations, or `LocalDataImport` execution records before the user explicitly confirms the import plan.
+#### Scenario: Pre-import preparation begins
+- **WHEN** a user chooses to prepare a Cloud import
+- **THEN** The migration SHALL distinguish a pre-import plan confirmation from a post-import Cloud cutover confirmation. Before the first confirmation, the user-facing flow SHALL: detect the legacy `tagsflow_ai_db_v1` snapshot; offer or export a local backup; show source counts; select or create the destination workspace; resolve local-member mapping; resolve remaining members as invitations, omitted members, or unassigned work according to explicit user decisions; remove AI credentials and other secrets before upload; have the backend validate the source; and present the validated import/mapping plan.
+- **THEN** The backend MAY receive a sanitized payload for non-writing preflight validation. It SHALL NOT create Cloud business data, membership records, invitations, or `LocalDataImport` execution records before the user explicitly confirms the import plan.
 
 #### Scenario: User reviews a pre-import plan
 - **WHEN** the sanitized preflight has completed
@@ -35,9 +38,12 @@ The backend MAY receive a sanitized payload for non-writing preflight validation
 - **THEN** the flow proceeds to the required idempotency and transaction boundary
 
 ### Requirement: Validate and sanitize before upload or persistence
-The migration SHALL validate the complete snapshot before any Cloud business-data write. Validation SHALL cover source version, entity shape, required values, references, supported project/task status and priority enums, date ordering, one-level subtask depth, checklist item shape, tag references, assignment references, duplicate source identities, duplicate normalized tags, and the rule that the combined count of `ACTIVE` and relevant `INVITED`/pending memberships MUST NOT exceed 20, plus payload size limits.
+The migration SHALL validate the complete snapshot before any Cloud business-data write and sanitize secrets before upload.
 
-AI provider credentials and any secret-bearing fields SHALL be sanitized before upload. The migration SHALL strip Groq API keys, future provider secrets, authorization values, cookies, tokens, raw prompts, raw responses, and equivalent secret material. Invalid or ambiguous records SHALL produce safe validation results and SHALL not be partially written.
+#### Scenario: A snapshot is prepared for import
+- **WHEN** the frontend prepares a snapshot and the backend validates the preflight payload
+- **THEN** The migration SHALL validate the complete snapshot before any Cloud business-data write. Validation SHALL cover source version, entity shape, required values, references, supported project/task status and priority enums, date ordering, one-level subtask depth, checklist item shape, tag references, assignment references, duplicate source identities, duplicate normalized tags, and the rule that the combined count of `ACTIVE` and relevant `INVITED`/pending memberships MUST NOT exceed 20, plus payload size limits.
+- **THEN** AI provider credentials and any secret-bearing fields SHALL be sanitized before upload. The migration SHALL strip Groq API keys, future provider secrets, authorization values, cookies, tokens, raw prompts, raw responses, and equivalent secret material. Invalid or ambiguous records SHALL produce safe validation results and SHALL not be partially written.
 
 #### Scenario: Snapshot passes validation
 - **WHEN** every source entity, mapping decision, relationship, enum, date, duplicate check, capacity check, and size check satisfies the supported migration contract
@@ -62,7 +68,9 @@ AI provider credentials and any secret-bearing fields SHALL be sanitized before 
 ### Requirement: Preserve relationships and resolve local members explicitly
 The migration SHALL preserve the meaning and ordering of projects, tasks, subtasks, checklist items, tags, dates, statuses, priorities, project membership, assignees, and task/tag relationships. Local identifiers SHALL be mapped to new externally exposed Cloud UUIDs or existing authorized records through an explicit mapping table; relationship mapping SHALL complete before the import is committed.
 
-Local simulated members SHALL be mapped to the authenticated AppUser, existing workspace memberships, new expiring invitations, omitted members, or unassigned work only through explicit user-visible decisions. Pending memberships MAY preserve imported project/task assignment intent, but they SHALL not grant access before invitation acceptance. An unresolved or invalid assignment SHALL never be assigned to an arbitrary user.
+#### Scenario: Local members are mapped
+- **WHEN** the import resolves the local member catalog and its assignments
+- **THEN** Local simulated members SHALL be mapped to the authenticated AppUser, existing workspace memberships, new expiring invitations, omitted members, or unassigned work only through explicit user-visible decisions. Pending memberships MAY preserve imported project/task assignment intent, but they SHALL not grant access before invitation acceptance. An unresolved or invalid assignment SHALL never be assigned to an arbitrary user.
 
 #### Scenario: Local task and subtask relationships are imported
 - **WHEN** a valid local task has valid subtasks and checklist items
@@ -87,7 +95,9 @@ Local simulated members SHALL be mapped to the authenticated AppUser, existing w
 ### Requirement: Confirmed transactional and idempotent import execution
 Only after the pre-import plan confirmation SHALL the backend execute the validated import. The execution SHALL require `Idempotency-Key` and SHALL record a `LocalDataImport` identity containing source version, stable source hash, destination workspace, initiating user, safe status, and timestamps as part of the import transaction.
 
-Projects, tasks, subtasks, checklist items, tags, membership mappings, invitations selected by the user, and import metadata SHALL either commit together or roll back together. A failed validation, authorization check, capacity check, relationship mapping, duplicate check, or persistence operation SHALL roll back the entire import and SHALL not leave a partially active Cloud import.
+#### Scenario: The confirmed import completes or fails
+- **WHEN** the backend executes a confirmed import
+- **THEN** Projects, tasks, subtasks, checklist items, tags, membership mappings, invitations selected by the user, and import metadata SHALL either commit together or roll back together. A failed validation, authorization check, capacity check, relationship mapping, duplicate check, or persistence operation SHALL roll back the entire import and SHALL not leave a partially active Cloud import.
 
 #### Scenario: Confirmed import succeeds
 - **WHEN** the user has confirmed the validated plan and submits a new `Idempotency-Key`
@@ -107,7 +117,9 @@ Projects, tasks, subtasks, checklist items, tags, membership mappings, invitatio
 ### Requirement: Post-import cutover confirmation and local snapshot retention
 After a successful transactional import, the frontend SHALL reload Cloud data and let the user inspect the imported result. The local snapshot SHALL remain intact and recoverable while the result is inspected. The user SHALL explicitly confirm Cloud migration/cutover as a separate decision.
 
-Only after post-import cutover confirmation SHALL the application stop using `tagsflow_ai_db_v1` as active business data and switch active adapters to the authenticated HTTP path. Local snapshot deletion or retention SHALL follow the approved recovery policy. The migration SHALL not require offline editing, local/cloud dual-write, or bidirectional synchronization.
+#### Scenario: The inspected snapshot is ready for cutover
+- **WHEN** an imported result has been inspected and the user decides whether to cut over
+- **THEN** Only after post-import cutover confirmation SHALL the application stop using `tagsflow_ai_db_v1` as active business data and switch active adapters to the authenticated HTTP path. Local snapshot deletion or retention SHALL follow the approved recovery policy. The migration SHALL not require offline editing, local/cloud dual-write, or bidirectional synchronization.
 
 #### Scenario: User inspects an imported result
 - **WHEN** the transactional import succeeds
@@ -129,7 +141,9 @@ Only after post-import cutover confirmation SHALL the application stop using `ta
 ### Requirement: Migration privacy, audit, and verification boundaries
 Migration responses SHALL use safe Problem Details and summaries. They SHALL not return raw file contents, raw validation dumps, credentials, cookies, tokens, authorization codes, raw prompts, raw provider responses, or internal SQL/provider details. A `LocalDataImport` or `AuditEvent` MAY record actor, workspace, source version/hash, counts, outcome, unresolved-reference categories, and correlation ID, but not the raw payload or secrets.
 
-Future migration implementation SHALL include tests for valid imports, malformed JSON, unsupported versions, invalid entity shapes, broken relationships, nested subtasks, tag collisions, member/invitation/omission/unassigned mapping, capacity limits, pre-confirmation no-write behavior, idempotent retries, transaction rollback, credential sanitization, post-import inspection, snapshot retention, and cutover confirmation.
+#### Scenario: Migration verification is planned
+- **WHEN** the migration is implemented and its test plan is reviewed
+- **THEN** Future migration implementation SHALL include tests for valid imports, malformed JSON, unsupported versions, invalid entity shapes, broken relationships, nested subtasks, tag collisions, member/invitation/omission/unassigned mapping, capacity limits, pre-confirmation no-write behavior, idempotent retries, transaction rollback, credential sanitization, post-import inspection, snapshot retention, and cutover confirmation.
 
 #### Scenario: Import validation fails
 - **WHEN** a user submits an invalid snapshot or mapping plan

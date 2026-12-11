@@ -1,7 +1,7 @@
 # demo-data-onboarding Specification
 
 ## Purpose
-TBD - created by archiving change add-demo-data-onboarding. Update Purpose after archive.
+Define first-launch onboarding and the optional editable demo data.
 ## Requirements
 ### Requirement: First-launch empty-state detection
 The system MUST detect the onboarding-eligible state from current local business data and onboarding completion state.

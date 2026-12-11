@@ -3,7 +3,9 @@
 ### Requirement: Reproducible modular backend foundation
 The backend foundation SHALL target Java 17 and SHALL provide a Maven Wrapper-based build path. It SHALL establish a Spring Boot modular monolith with the initial module seams `identity`, `workspace`, `project`, `workitem`, `catalog`, `insights`, `ai`, `migration`, `audit`, `shared`, and `configuration`.
 
-Each business module SHALL preserve lightweight hexagonal boundaries between domain, application, inbound adapters, and outbound adapters. The domain SHALL NOT depend on Spring, JPA, Jackson, HTTP, Keycloak, Groq, or PostgreSQL. `shared` SHALL contain only genuine cross-cutting primitives and SHALL NOT become a container for business rules.
+#### Scenario: A module defines its boundaries
+- **WHEN** a business module is established
+- **THEN** Each business module SHALL preserve lightweight hexagonal boundaries between domain, application, inbound adapters, and outbound adapters. The domain SHALL NOT depend on Spring, JPA, Jackson, HTTP, Keycloak, Groq, or PostgreSQL. `shared` SHALL contain only genuine cross-cutting primitives and SHALL NOT become a container for business rules.
 
 #### Scenario: Module boundary verification runs
 - **WHEN** the backend foundation verification suite runs
@@ -33,7 +35,9 @@ The foundation SHALL fail safely when a required secret is absent and SHALL NOT 
 ### Requirement: Local dependency and quality baseline
 The foundation SHALL define the future local-dependency posture using Docker Compose for PostgreSQL 18.x and Keycloak 26.7.x with deterministic non-production configuration. It SHALL establish JUnit 6.1.2, AssertJ, Mockito, Spring Modulith boundary tests, and PostgreSQL Testcontainers as the backend quality baseline.
 
-Persistence and transaction integration tests SHALL use PostgreSQL Testcontainers rather than H2. WireMock SHALL be used only where a later capability introduces an external HTTP adapter that needs deterministic simulation.
+#### Scenario: A test environment is selected
+- **WHEN** the team adds a persistence test or simulates an external HTTP adapter
+- **THEN** Persistence and transaction integration tests SHALL use PostgreSQL Testcontainers rather than H2. WireMock SHALL be used only where a later capability introduces an external HTTP adapter that needs deterministic simulation.
 
 #### Scenario: Persistence test is added
 - **WHEN** a backend persistence or transaction test is implemented

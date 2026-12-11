@@ -65,7 +65,7 @@ The planned backend uses Java 17, Maven Wrapper, a Spring Boot modular monolith,
 
 ### Prerequisites
 - Node.js 22.22.1 and npm match CI.
-- OpenSpec CLI 1.3.1 for specification validation.
+- OpenSpec CLI 2.3.0 for specification validation. Install it with `npm install -g @fission-ai/openspec@2.3.0`.
 - Java 17 and Docker (required for upcoming Phase 2+ backend work: Maven Wrapper builds, local PostgreSQL 18.x / Keycloak via Docker Compose, and PostgreSQL Testcontainers).
 
 ### Installation
@@ -90,6 +90,12 @@ The planned backend uses Java 17, Maven Wrapper, a Spring Boot modular monolith,
    Open your browser and navigate to `http://localhost:5173`.
 
 Run `npm run lint`, `npm run test`, and `npm run build` from `frontend/`. Run `openspec validate --all --strict` from the repository root. Backend CI currently validates the specifications and will run Maven Wrapper verification once `backend/pom.xml` exists.
+
+### OpenSpec in Codex and Antigravity
+
+Open the monorepo root in either agent. Both use the versioned skills in `.agents/skills/` and the same root `openspec/` workspace. In Codex, use `$openspec` or select a specific OpenSpec skill. In Antigravity, use `/openspec` or `/openspec-propose`. Reload the workspace after updating the skills.
+
+To validate with the same version as CI without a global install, run `npx --yes --package @fission-ai/openspec@2.3.0 openspec validate --all --strict` from the root.
 
 ## 🌿 Branches and deployment
 

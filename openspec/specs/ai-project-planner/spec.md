@@ -1,7 +1,7 @@
 # ai-project-planner Specification
 
 ## Purpose
-TBD - created by archiving change add-ai-project-planner. Update Purpose after archive.
+Define how users generate, review, and accept AI-assisted project plans.
 ## Requirements
 ### Requirement: Project Detail AI planner entry point
 The system MUST provide an AI Project Planner workflow for existing projects from Project Detail.

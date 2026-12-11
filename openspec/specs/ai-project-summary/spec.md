@@ -1,7 +1,7 @@
 # ai-project-summary Specification
 
 ## Purpose
-TBD - created by archiving change add-ai-project-summary. Update Purpose after archive.
+Define the read-only AI project summary flow and its user-facing results.
 ## Requirements
 ### Requirement: Project Detail AI summary entry point
 The system MUST provide an AI Project Summary workflow for one existing project at a time from Project Detail > AI Insights.

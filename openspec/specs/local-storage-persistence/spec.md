@@ -1,7 +1,7 @@
 # local-storage-persistence Specification
 
 ## Purpose
-TBD - created by archiving change add-local-storage-persistence. Update Purpose after archive.
+Define the versioned Local Storage data model and repository persistence behavior.
 ## Requirements
 ### Requirement: Versioned local database key
 The system MUST persist the MVP business database in Local Storage using the single key `tagsflow_ai_db_v1`.

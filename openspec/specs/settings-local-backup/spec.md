@@ -1,7 +1,7 @@
 # settings-local-backup Specification
 
 ## Purpose
-TBD - created by archiving change add-settings-local-backup. Update Purpose after archive.
+Define Settings behavior, local backups, and secret-safe AI configuration.
 ## Requirements
 ### Requirement: Functional Settings page
 The system MUST render a functional `/settings` page for appearance preferences, AI provider configuration, and local data management.
