@@ -104,7 +104,7 @@ const checkRetiredDirs = () => {
 };
 
 const checkCoreHarnessDocsAndSchemas = () => {
-  for (const relPath of ['.harness/context-map.md', '.harness/engineering-standards.md']) {
+  for (const relPath of ['.harness/context-map.md', '.harness/engineering-standards.md', '.harness/knowledge/architecture.md']) {
     if (!exists(relPath)) fail(`Missing core harness doc: ${relPath}`);
   }
 

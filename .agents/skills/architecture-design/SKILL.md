@@ -17,7 +17,7 @@ Determine `component` from the Orchestrator brief:
 - **`backend`:** Read `backend/AGENTS.md` and [references/backend-architecture.md](./references/backend-architecture.md). Do NOT load frontend references.
 - **`shared-contract` / full-stack:** Read both `frontend/AGENTS.md` and `backend/AGENTS.md` plus both references, anchoring on the OpenAPI 3.1 contract boundary.
 
-Also read `.harness/engineering-standards.md`, `proposal.md`, and `specs/` of the active OpenSpec change. Apply SOLID/DIP, pragmatic design patterns only when justified by real complexity, zero duplicate libraries, and right-sized scalability and observability.
+Also read `.harness/knowledge/architecture.md` (TagsFlow AI's living architectural knowledge base: patterns used, tech radar, security baseline, what to avoid, and long-term evolution triggers), `.harness/engineering-standards.md`, `proposal.md`, and `specs/` of the active OpenSpec change. Apply SOLID/DIP, pragmatic design patterns only when justified by real complexity, zero duplicate libraries, and right-sized scalability and observability. Keep `.harness/knowledge/architecture.md` concisely updated whenever a major architectural decision is approved.
 
 ## Step 2: Check for Missing Questions
 

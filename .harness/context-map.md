@@ -11,7 +11,7 @@ Agents MUST load only the minimum tiers required for their role and task. Never 
 | --- | --- | --- | --- |
 | **T1** | **Permanent Rules** | `AGENTS.md`, `frontend/AGENTS.md`, `backend/AGENTS.md` | Always-on hierarchically by directory. Keep concise (<20K aggregate token budget). |
 | **T2** | **Product Knowledge** | `openspec/specs/<capability>/spec.md`, `openspec/changes/define-tagsflow-ai-cloud-mvp/` | Selective: load **only** the capability specs directly affected by the task. |
-| **T3** | **Architecture & Engineering Standards** | `.harness/engineering-standards.md`, `docs/monorepo.md`, `openspec/config.yaml`, relevant `openspec/changes/*/design.md` | Load for architectural design, implementation craft, impact analysis, or code/architecture review. |
+| **T3** | **Architecture Knowledge & Standards** | `.harness/knowledge/architecture.md`, `.harness/engineering-standards.md`, `docs/monorepo.md`, `openspec/config.yaml`, relevant `openspec/changes/*/design.md` | Load `.harness/knowledge/architecture.md` for project-specific patterns, tech radar, security baseline, and scaling roadmap; load `.harness/engineering-standards.md` for universal craft. |
 | **T4** | **Active Specification** | `openspec/changes/<active-change>/{proposal,design,specs,tasks}.md` | Load **only** for the active OpenSpec change (`openspec list --json` / `openspec status --change <name> --json`). Version-agnostic across OpenSpec CLI 1.3.x and 2.3+. |
 | **T5** | **Stack Playbooks & Skills** | `.agents/skills/<skill>/SKILL.md` + `references/{frontend-react,backend-spring}.md` | Progressive Disclosure: read `SKILL.md` only when activated, and load **only** the stack reference matching the touched component (`frontend/` OR `backend/`). |
 | **T6** | **Curated Learnings** | `.harness/learnings/{frontend,backend,security,testing,orchestration}.md` | Selective: load **only** the learning file(s) matching the active domain before implementing or reviewing. |
@@ -24,7 +24,7 @@ Agents MUST load only the minimum tiers required for their role and task. Never 
 | Agent | Required Tiers | Conditional / Optional | Explicitly Forbidden to Bulk-Load |
 | --- | --- | --- | --- |
 | **Orchestrator** | T1 (root), T4 (status/tasks), T7 (`git status`, run state) | T6 (`orchestration.md`), T3 (`docs/monorepo.md`) | Full source trees or all 21 `openspec/specs/` |
-| **Codebase Investigator** | Targeted source/migration/OpenSpec files matching the question only | T2/T4 affected specs, local dev DB read-only `SELECT` | Editing files, `.env` secrets, unrelated stack files |
+| **Codebase Investigator** | `.harness/knowledge/architecture.md` + targeted source/migration/OpenSpec files matching the question only | T2/T4 affected specs, local dev DB read-only `SELECT` | Editing files, `.env` secrets, unrelated stack files |
 | **Business Analyst** | T1 (root), T2 (affected capabilities + Cloud contract), T4 (if draft exists) | T6 (`orchestration.md`) | Implementation source files unless verifying current behavior |
 | **Architect** | T1 (root + affected component), T3, T4 (`proposal.md`, `specs/`) | T2 (affected capabilities), T6 (affected stack) | Unrelated frontend/backend UI or test boilerplate |
 | **QA Planner** | T1 (affected component), T4 (`specs/`, `design.md`, `tasks.md`), T6 (`testing.md`) | T2 (affected capabilities) | Unrelated modules |

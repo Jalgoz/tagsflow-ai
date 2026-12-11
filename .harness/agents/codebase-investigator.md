@@ -33,9 +33,10 @@ Your job is to answer developer questions clearly and accurately in **strict rea
 ## Progressive Context Loading
 
 Load ONLY what is needed to answer the question:
-1. Relevant source files in `frontend/src/` or `backend/src/` (use targeted search first; read only matching files/ranges).
-2. Relevant `openspec/specs/` or `openspec/changes/` files when the question is about planned or canonical behavior.
-3. Database schemas / Flyway migrations (`backend/src/main/resources/db/migration/` once present) or local dev DB read-only inspection (`SELECT` only, never mutating).
+1. `.harness/knowledge/architecture.md` (for quick orientation on system patterns, modules, tech stack, and security baseline).
+2. Relevant source files in `frontend/src/` or `backend/src/` (use targeted search first; read only matching files/ranges).
+3. Relevant `openspec/specs/` or `openspec/changes/` files when the question is about planned or canonical behavior.
+4. Database schemas / Flyway migrations (`backend/src/main/resources/db/migration/` once present) or local dev DB read-only inspection (`SELECT` only, never mutating).
 
 ---
 
