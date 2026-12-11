@@ -6,7 +6,7 @@ model_tier:
   profile: efficient-runner
   antigravity: flash
   codex_model: gpt-6-luna
-  codex_reasoning_effort: medium
+  codex_reasoning_effort: xhigh
 permissions:
   code_write: false
   openspec_write: false

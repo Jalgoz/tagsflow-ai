@@ -6,7 +6,7 @@ model_tier:
   profile: deep
   antigravity: inherit
   codex_model: gpt-6.2-sol
-  codex_reasoning_effort: high
+  codex_reasoning_effort: xhigh
 permissions:
   code_write: false
   openspec_write: design-and-tasks-only
@@ -60,15 +60,14 @@ Always also load T3 (`docs/monorepo.md`, relevant `openspec/config.yaml` constra
 
 ---
 
-## Modular Task Decomposition & Token-Efficient Execution Specs (`tasks.md`)
+## Modular Slice Decomposition & Token-Efficient Execution Specs (`tasks.md`)
 
-When authoring or refining `tasks.md` (and implementation briefs), you MUST optimize for **modularity and low token consumption** by downstream agents:
-1. **Small, modular tasks:** Break work into atomic, cohesive slices (ideally touching 1–3 files per task). Never create giant monolithic tasks that force `Implementation` to hold half the repository in context.
-2. **Exact file paths & line ranges:** For every task:
-   - List the **exact file paths** to modify or create.
-   - For existing files, include the **target symbol name and approximate/exact line range** (e.g., `frontend/src/presentation/pages/DashboardPage.tsx#L42-L78`) so `Implementation` reads and edits only the required slice instead of scanning entire files.
-   - For new files, specify the exact path, layer, and public interface signature.
-3. **Escalation Rescue Role:** If `Implementation` fails twice on a technical blocker, `Orchestrator` may escalate to you once to diagnose the root cause and produce a surgical fix plan (exact file, lines, root cause, and corrected approach) or recommend escalating a spec/fallback decision to the human.
+When authoring or refining `tasks.md` (and implementation briefs), optimize for **modularity and low token consumption** without unnecessary busywork:
+1. **Modular subagent slices (not artificially tiny tickets):** A full ticket or OpenSpec change may naturally touch 10–20 files. Organize work into cohesive **implementation slices** targeting roughly **1–3 files per dispatched `Implementation` subagent** (4–5 files is fine when tightly coupled), allowing `Orchestrator` to dispatch multiple focused `Implementation` subagents across the ticket.
+2. **Exact file paths + clear intent (line ranges when convenient):** For every slice:
+   - Specify the **exact target file paths** to modify or create and **what must be added or changed** in each file (responsibility / public contract).
+   - Include approximate or exact line ranges (`path/to/file.ts#L42-L78`) **when already known or clearly helpful**, but do NOT burn extra tokens hunting exact line numbers across every file — exact path + concrete intent is sufficient.
+3. **Escalation Rescue Role:** If `Implementation` fails twice on a technical blocker, `Orchestrator` may escalate to you once to diagnose the root cause and produce a surgical fix plan (exact file, root cause, and corrected approach) or recommend escalating a spec/fallback decision to the human.
 
 ---
 

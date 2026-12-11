@@ -1,7 +1,7 @@
 name = "qa_tester"
 description = "Independent QA Verification & Regression Engineer. Executes deterministic quality gates and tests with trimmed log output and verifies scenario coverage."
 model = "gpt-6-luna"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "xhigh"
 sandbox_mode = "workspace-write"
 developer_instructions = """
 Follow the canonical contract in `.harness/agents/qa-tester.md`.

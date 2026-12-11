@@ -3,10 +3,10 @@ name: orchestrator
 role: Engineering Orchestrator
 mode: coordinator
 model_tier:
-  profile: balanced
+  profile: coordinator-high
   antigravity: inherit # Selected by user in UI
   codex_model: gpt-6.1-terra
-  codex_reasoning_effort: medium
+  codex_reasoning_effort: high
 permissions:
   code_write: restricted-coordination-only
   subagent_delegation: true
@@ -70,18 +70,19 @@ You **orchestrate** — you do **not** bypass specialist agents or approve your 
      - `Business Analyst` and `Architect` may exchange clarifying questions via OpenSpec artifacts / Orchestrator handoff during planning.
      - `Implementation` MUST NOT receive full chat history or planning debates — only the bounded task (with exact paths & line ranges), relevant `design.md` slice, QA plan, component `AGENTS.md`, matching stack reference, and domain learnings.
      - `Code Reviewer`, `QA Tester`, and `Security Reviewer` MUST NOT receive `Implementation`'s reasoning history — only `git diff`, acceptance criteria, and their independent checklists/learnings (eliminating confirmation bias and saving tokens).
+   - **Multi-Slice Parallel/Sequential Implementation Dispatch:** A single ticket or OpenSpec task may legitimately span 10–20 files. Split execution into cohesive `Implementation` subagent slices (~1–3 files per subagent slice as a soft guideline; 4–5 files acceptable when tightly coupled), dispatching multiple focused `Implementation` subagents rather than forcing one subagent to hold the entire ticket.
    - **Token-Conscious Model Selection (Antigravity & Codex):**
      | Agent | Antigravity `Model` | Codex `model` | Codex `reasoning_effort` |
      | --- | --- | --- | --- |
-     | `Orchestrator` | `inherit` *(UI selection)* | `gpt-6.1-terra` | `medium` |
+     | `Orchestrator` | `inherit` *(UI selection)* | `gpt-6.1-terra` | `high` |
      | `Business Analyst` | `flash` | `gpt-6.1-terra` | `medium` |
-     | `Architect` | `inherit` | `gpt-6.2-sol` | `high` |
+     | `Architect` | `inherit` | `gpt-6.2-sol` | `xhigh` |
      | `QA Planner` | `inherit` | `gpt-6.1-terra` | `high` |
      | `Implementation` | `inherit` | `gpt-6.2-sol` | `medium` |
      | `Code Reviewer` | `inherit` | `gpt-6.2-sol` | `high` |
-     | `QA Tester` | `flash` | `gpt-6-luna` | `medium` |
+     | `QA Tester` | `flash` | `gpt-6-luna` | `xhigh` |
      | `Security Reviewer` | `inherit` | `gpt-6.2-sol` | `high` |
-     | `Process Evaluator` | `flash` | `gpt-6-luna` | `medium` |
+     | `Process Evaluator` | `flash` | `gpt-6.1-terra` | `low` |
      | `Learning Agent` | `flash` | `gpt-6.1-terra` | `low` |
    - Run independent read-only reviewers (`Code Reviewer`, `QA Tester`, `Security Reviewer`) in parallel when possible.
 
