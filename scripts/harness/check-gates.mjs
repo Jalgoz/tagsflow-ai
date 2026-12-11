@@ -30,10 +30,23 @@ const parseArgs = (argv) => {
   return { runAll, runId };
 };
 
+const resolveBaseRef = () => {
+  for (const ref of ['main', 'origin/main']) {
+    try {
+      execFileSync('git', ['rev-parse', '--verify', ref], { cwd: REPO_ROOT, stdio: 'ignore' });
+      return ref;
+    } catch {
+      // Try next base ref
+    }
+  }
+  return null;
+};
+
 const getChangedFiles = () => {
   const files = new Set();
+  const baseRef = resolveBaseRef();
   const commands = [
-    ['diff', '--name-only', 'main...HEAD'],
+    ...(baseRef ? [['diff', '--name-only', `${baseRef}...HEAD`]] : []),
     ['diff', '--name-only'],
     ['diff', '--name-only', '--cached'],
     ['ls-files', '--others', '--exclude-standard'],
@@ -47,10 +60,10 @@ const getChangedFiles = () => {
         if (trimmed) files.add(trimmed);
       }
     } catch {
-      // Ignore if base ref is unavailable in shallow clones
+      // Ignore individual git diff failure
     }
   }
-  return [...files];
+  return { files: [...files], baseRefResolved: Boolean(baseRef) };
 };
 
 const runStep = (name, args, { cwd = REPO_ROOT, trimmed = false, runId = 'gates' } = {}) => {
@@ -76,7 +89,7 @@ const runStep = (name, args, { cwd = REPO_ROOT, trimmed = false, runId = 'gates'
     res = spawnSync(args[0], args.slice(1), {
       cwd,
       stdio: 'inherit',
-      shell: process.platform === 'win32',
+      shell: false,
     });
   }
 
@@ -90,8 +103,15 @@ const runStep = (name, args, { cwd = REPO_ROOT, trimmed = false, runId = 'gates'
 };
 
 const main = () => {
-  const { runAll, runId } = parseArgs(process.argv.slice(2));
-  const changed = runAll ? [] : getChangedFiles();
+  const { runAll: requestedAll, runId } = parseArgs(process.argv.slice(2));
+  const { files: changed, baseRefResolved } = requestedAll
+    ? { files: [], baseRefResolved: true }
+    : getChangedFiles();
+
+  const runAll = requestedAll || !baseRefResolved;
+  if (!requestedAll && !baseRefResolved) {
+    console.warn('[check-gates] WARN: neither main nor origin/main ref resolved; running all gates.');
+  }
 
   const touchedFrontend = runAll || changed.some((f) => f.startsWith('frontend/') && f !== 'frontend/AGENTS.md');
   const touchedBackend = runAll || changed.some((f) => f.startsWith('backend/') && f !== 'backend/AGENTS.md');
@@ -103,6 +123,7 @@ const main = () => {
         f.startsWith('.agents/') ||
         f.startsWith('.codex/') ||
         f.startsWith('scripts/harness/') ||
+        f === 'docs/ai-workflow.md' ||
         f.endsWith('AGENTS.md')
     );
 

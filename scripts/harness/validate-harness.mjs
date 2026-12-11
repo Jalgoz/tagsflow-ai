@@ -5,12 +5,12 @@
  * Verifies:
  * - Hierarchical AGENTS.md size budgets (<= 24,000 bytes per Antigravity limit)
  * - Context Map, Universal Engineering Standards, and JSON Schemas
- * - All 10 canonical agents in `.harness/agents/` and skill references
- * - `.codex/config.toml` and all 9 Codex subagent `.toml` files (including read-only enforcement)
+ * - All 11 canonical agents in `.harness/agents/` and skill references
+ * - `.codex/config.toml` and all 10 Codex subagent `.toml` files (including read-only enforcement and model alignment)
  * - All skills in `.agents/skills/<name>/SKILL.md` (frontmatter + relative reference links)
  * - `.agents/hooks.json` validity
- * - Absence of retired legacy directories (`.opencode/`, `.agent/workflows/`)
- * - Optional Phase 5 artifacts (`.harness/learnings/`, `.harness/evals/`) once present
+ * - Absence of retired legacy directories (`.opencode/`, `.agent/workflows/`, `.codex/skills/`)
+ * - Continuous learning ledgers, process rubric, agent evals, and `docs/ai-workflow.md`
  */
 
 import fs from 'node:fs';
@@ -71,10 +71,8 @@ const VALID_HOOK_EVENTS = new Set([
 ]);
 
 const errors = [];
-const warnings = [];
 
 const fail = (msg) => errors.push(msg);
-const warn = (msg) => warnings.push(msg);
 
 const readUtf8 = (relPath) => fs.readFileSync(path.join(REPO_ROOT, relPath), 'utf8');
 const exists = (relPath) => fs.existsSync(path.join(REPO_ROOT, relPath));
@@ -241,6 +239,22 @@ const checkCodexConfigAndSubagents = () => {
         fail(`${relPath} MUST enforce sandbox_mode = "read-only"`);
       }
     }
+
+    // Cross-check model and reasoning effort against canonical .harness/agents/<agent>.md
+    const canonicalPath = `.harness/agents/${agent}.md`;
+    if (exists(canonicalPath)) {
+      const fm = extractFrontmatter(readUtf8(canonicalPath)) || '';
+      const canonicalModel = fm.match(/codex_model:\s*([a-zA-Z0-9._-]+)/)?.[1];
+      const canonicalEffort = fm.match(/codex_reasoning_effort:\s*([a-zA-Z0-9._-]+)/)?.[1];
+      const tomlModel = toml.match(/^model\s*=\s*"([^"]+)"/m)?.[1];
+      const tomlEffort = toml.match(/^model_reasoning_effort\s*=\s*"([^"]+)"/m)?.[1];
+      if (canonicalModel && tomlModel && canonicalModel !== tomlModel) {
+        fail(`${relPath} model '${tomlModel}' disagrees with ${canonicalPath} codex_model '${canonicalModel}'`);
+      }
+      if (canonicalEffort && tomlEffort && canonicalEffort !== tomlEffort) {
+        fail(`${relPath} model_reasoning_effort '${tomlEffort}' disagrees with ${canonicalPath} codex_reasoning_effort '${canonicalEffort}'`);
+      }
+    }
   }
 };
 
@@ -304,10 +318,6 @@ const main = () => {
   checkCodexConfigAndSubagents();
   checkHooksJson();
   checkPhase5Artifacts();
-
-  for (const w of warnings) {
-    console.warn(`[validate-harness] WARN: ${w}`);
-  }
 
   if (errors.length > 0) {
     console.error(`[validate-harness] FAILED with ${errors.length} error(s):`);

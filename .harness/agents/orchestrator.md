@@ -94,7 +94,7 @@ You **orchestrate** — you do **not** bypass specialist agents or approve your 
    - **Escalation ladder (protects tokens and prevents infinite loops):**
      1. **Attempt 1 fails** (Review/QA rejects) → return concrete findings to `Implementation` for 1 targeted fix.
      2. **Attempt 2 fails** →
-        - If the blocker is **technical/architectural** (e.g., design gap, module boundary conflict, tricky test failure), escalate **once** to `Architect` (`pro` / `high`) to diagnose root cause and issue a surgical fix plan with exact file paths and line ranges (or directly update the plan if needed).
+        - If the blocker is **technical/architectural** (e.g., design gap, module boundary conflict, tricky test failure), escalate **once** to `Architect` (`inherit` / `gpt-6.2-sol` `xhigh`) to diagnose root cause and issue a surgical fix plan with exact file paths and line ranges (or directly update the plan if needed).
         - If the blocker is **business ambiguity, security decision, missing secret/env, or dependency fallback** (e.g., Spring Boot 4.1.x → 4.0.5), **STOP and escalate directly to the human**.
      3. **Fails again after Architect rescue** → **STOP immediately and escalate to the human** with root cause, trimmed error evidence, and concrete options.
    - If a run is interrupted, resume from `state.json` without re-running already-passed stages unless their inputs changed.

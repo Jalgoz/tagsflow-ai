@@ -15,6 +15,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { redactSecrets } from './check-secrets.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..');
@@ -73,13 +74,18 @@ const parseArgs = (argv) => {
     }
   }
 
+  const safeRunId = opts.runId
+    .replace(/[^a-zA-Z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60) || 'adhoc';
+
   const label = (opts.name || cmdArgs.join('-'))
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60) || 'command';
 
-  return { ...opts, label, command: cmdArgs[0], args: cmdArgs.slice(1) };
+  return { ...opts, runId: safeRunId, label, command: cmdArgs[0], args: cmdArgs.slice(1) };
 };
 
 const stripAnsi = (text) => text.replace(/\x1B\[[0-9;]*[A-Za-z]/g, '');
@@ -123,6 +129,13 @@ const extractErrorWindow = (lines, maxLines) => {
   return excerpt;
 };
 
+const UNSAFE_WIN_CMD_CHARS = /[&|<>^%!\r\n]/;
+
+const quoteWinCmdArg = (arg) => {
+  if (/^[a-zA-Z0-9_./:@\\=-]+$/.test(arg)) return arg;
+  return `"${arg.replace(/"/g, '""')}"`;
+};
+
 const runCommand = (command, args, cwd) => {
   const baseOptions = {
     cwd,
@@ -132,7 +145,18 @@ const runCommand = (command, args, cwd) => {
 
   const direct = spawnSync(command, args, { ...baseOptions, shell: false });
   if (process.platform === 'win32' && direct.error && direct.error.code === 'ENOENT') {
-    return spawnSync(command, args, { ...baseOptions, shell: true });
+    const tokens = [command, ...args];
+    const unsafe = tokens.find((t) => UNSAFE_WIN_CMD_CHARS.test(t));
+    if (unsafe) {
+      return {
+        status: 1,
+        stdout: '',
+        stderr: '',
+        error: new Error(`Refused Windows cmd.exe shim fallback due to unsafe shell metacharacter in argument.`),
+      };
+    }
+    const cmdLine = tokens.map(quoteWinCmdArg).join(' ');
+    return spawnSync(cmdLine, { ...baseOptions, shell: true });
   }
   return direct;
 };
@@ -141,15 +165,21 @@ const main = () => {
   const config = parseArgs(process.argv.slice(2));
   const startedAt = Date.now();
 
-  const logDir = path.join(REPO_ROOT, '.harness', 'runs', config.runId, 'logs');
+  const runsRoot = path.resolve(REPO_ROOT, '.harness', 'runs');
+  const logDir = path.resolve(runsRoot, config.runId, 'logs');
+  const logFile = path.resolve(logDir, `${config.label}.log`);
+  if (!logFile.startsWith(`${runsRoot}${path.sep}`)) {
+    console.error('[run-trimmed] Refused log path outside .harness/runs/');
+    process.exit(2);
+  }
   fs.mkdirSync(logDir, { recursive: true });
-  const logFile = path.join(logDir, `${config.label}.log`);
 
   const result = runCommand(config.command, config.args, config.cwd);
 
   const durationMs = Date.now() - startedAt;
-  const rawOutput = `${result.stdout || ''}${result.stderr ? `\n${result.stderr}` : ''}`;
-  const cleanOutput = stripAnsi(rawOutput).replace(/\r\n/g, '\n');
+  const errorLine = result.error ? `\n[spawn-error] ${result.error.message}` : '';
+  const rawOutput = `${result.stdout || ''}${result.stderr ? `\n${result.stderr}` : ''}${errorLine}`;
+  const cleanOutput = redactSecrets(stripAnsi(rawOutput).replace(/\r\n/g, '\n'));
   fs.writeFileSync(logFile, cleanOutput, 'utf8');
 
   const lines = cleanOutput.split('\n').filter((line, idx, arr) => !(idx === arr.length - 1 && line === ''));

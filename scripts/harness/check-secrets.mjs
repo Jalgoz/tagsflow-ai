@@ -2,7 +2,8 @@
 /**
  * Deterministic secret and forbidden-file scanner for TagsFlow AI.
  *
- * Scans Git-tracked and untracked non-ignored files for committed `.env` files,
+ * Scans Git-tracked and untracked non-ignored files (using NUL-delimited `-z`
+ * output so non-ASCII filenames are never skipped) for committed `.env` files,
  * private keys, local data dumps, and high-confidence secret token patterns.
  * Never echoes matched secret values in stdout/stderr.
  */
@@ -16,21 +17,31 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..');
 
 const SELF_REL_PATH = 'scripts/harness/check-secrets.mjs';
+const MAX_SCAN_BYTES = 2 * 1024 * 1024;
 
-const FORBIDDEN_FILE_PATTERNS = [
-  { name: 'Committed .env file', regex: /(^|\/)\.env(\.(?!example$)[A-Za-z0-9_-]+)?$/i },
+export const FORBIDDEN_FILE_PATTERNS = [
+  { name: 'Committed .env file', regex: /(^|\/)\.env(\.(?!example$)[A-Za-z0-9_.-]+)?$/i },
   { name: 'Private key file', regex: /\.(pem|key|p12|pfx|jks)$/i },
   { name: 'Database dump file', regex: /(^|\/).*dump.*\.sql$/i },
   { name: 'Exported local backup file', regex: /(^|\/).*tagsflow.*backup.*\.json$/i },
 ];
 
-const SECRET_CONTENT_PATTERNS = [
-  { name: 'Groq API key', regex: /\bgsk_[A-Za-z0-9]{20,}\b/ },
-  { name: 'OpenAI API key', regex: /\bsk-(?:proj-)?[A-Za-z0-9_-]{24,}\b/ },
-  { name: 'GitHub PAT', regex: /\bgh[pousr]_[A-Za-z0-9]{24,}\b/ },
-  { name: 'AWS Access Key ID', regex: /\bAKIA[0-9A-Z]{16}\b/ },
-  { name: 'Private key material', regex: /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/ },
+export const SECRET_CONTENT_PATTERNS = [
+  { name: 'Groq API key', regex: /\bgsk_[A-Za-z0-9]{20,}\b/g },
+  { name: 'OpenAI API key', regex: /\bsk-(?:proj-)?[A-Za-z0-9_-]{24,}\b/g },
+  { name: 'GitHub PAT', regex: /\b(?:gh[pousr]_[A-Za-z0-9]{24,}|github_pat_[A-Za-z0-9_]{24,})\b/g },
+  { name: 'AWS Access Key ID', regex: /\bAKIA[0-9A-Z]{16}\b/g },
+  { name: 'Private key material', regex: /-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----/g },
 ];
+
+export const redactSecrets = (text) => {
+  if (typeof text !== 'string' || !text) return text;
+  let output = text;
+  for (const rule of SECRET_CONTENT_PATTERNS) {
+    output = output.replace(rule.regex, `[REDACTED:${rule.name}]`);
+  }
+  return output;
+};
 
 const BINARY_EXTENSIONS = new Set([
   '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.svg',
@@ -38,12 +49,12 @@ const BINARY_EXTENSIONS = new Set([
 ]);
 
 const collectCandidateFiles = () => {
-  const trackedRaw = execFileSync('git', ['ls-files'], { cwd: REPO_ROOT, encoding: 'utf8' });
-  const untrackedRaw = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: REPO_ROOT, encoding: 'utf8' });
+  const trackedRaw = execFileSync('git', ['ls-files', '-z'], { cwd: REPO_ROOT, encoding: 'utf8' });
+  const untrackedRaw = execFileSync('git', ['ls-files', '--others', '--exclude-standard', '-z'], { cwd: REPO_ROOT, encoding: 'utf8' });
 
   const files = new Set();
-  for (const line of `${trackedRaw}\n${untrackedRaw}`.split(/\r?\n/)) {
-    const trimmed = line.trim();
+  for (const entry of `${trackedRaw}\0${untrackedRaw}`.split('\0')) {
+    const trimmed = entry.trim();
     if (trimmed) files.add(trimmed);
   }
   return [...files].sort();
@@ -52,6 +63,7 @@ const collectCandidateFiles = () => {
 const main = () => {
   const files = collectCandidateFiles();
   const findings = [];
+  const skippedLarge = [];
 
   for (const relPath of files) {
     if (relPath === SELF_REL_PATH) continue;
@@ -72,7 +84,11 @@ const main = () => {
     const absPath = path.join(REPO_ROOT, relPath);
     if (!fs.existsSync(absPath)) continue;
     const stat = fs.statSync(absPath);
-    if (!stat.isFile() || stat.size > 2 * 1024 * 1024) continue;
+    if (!stat.isFile()) continue;
+    if (stat.size > MAX_SCAN_BYTES) {
+      skippedLarge.push(`${relPath} (${stat.size} bytes)`);
+      continue;
+    }
 
     const content = fs.readFileSync(absPath, 'utf8');
     const lines = content.split(/\r?\n/);
@@ -80,6 +96,7 @@ const main = () => {
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i];
       for (const rule of SECRET_CONTENT_PATTERNS) {
+        rule.regex.lastIndex = 0;
         if (rule.regex.test(line)) {
           findings.push({
             file: relPath,
@@ -89,6 +106,10 @@ const main = () => {
         }
       }
     }
+  }
+
+  for (const skipped of skippedLarge) {
+    console.warn(`[check-secrets] WARN: skipped large non-binary file (>2MB): ${skipped}`);
   }
 
   if (findings.length > 0) {
@@ -103,4 +124,7 @@ const main = () => {
   console.log(`[check-secrets] PASS: scanned ${files.length} files, 0 secrets or forbidden files found.`);
 };
 
-main();
+const isDirectExecution = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+if (isDirectExecution) {
+  main();
+}
