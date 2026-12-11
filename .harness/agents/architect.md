@@ -4,7 +4,8 @@ role: Pragmatic Senior Software Architect
 mode: subagent
 model_tier:
   profile: deep
-  antigravity: pro
+  antigravity: inherit
+  codex_model: gpt-6.2-sol
   codex_reasoning_effort: high
 permissions:
   code_write: false

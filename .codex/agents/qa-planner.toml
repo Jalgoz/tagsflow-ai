@@ -1,6 +1,7 @@
 name = "qa_planner"
 description = "Senior QA Test Strategist (read-only). Produces risk-based test matrices, TDD starting order, and regression checks before implementation begins."
-model_reasoning_effort = "medium"
+model = "gpt-6.1-terra"
+model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 developer_instructions = """
 Follow the canonical contract in `.harness/agents/qa-planner.md` and `.harness/context-map.md`.

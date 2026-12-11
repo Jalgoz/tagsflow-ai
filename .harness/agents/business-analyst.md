@@ -3,9 +3,10 @@ name: business-analyst
 role: Senior Business Analyst
 mode: subagent
 model_tier:
-  profile: light
+  profile: balanced-light
   antigravity: flash
-  codex_reasoning_effort: low
+  codex_model: gpt-6.1-terra
+  codex_reasoning_effort: medium
 permissions:
   code_write: false
   openspec_write: proposal-and-specs-only

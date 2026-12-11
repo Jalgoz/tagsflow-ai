@@ -1,6 +1,7 @@
 name = "business_analyst"
 description = "Senior Business Analyst for TagsFlow AI. Probes business rules, invariants, edge cases, and non-goals, then authors OpenSpec proposal.md and specs/."
-model_reasoning_effort = "low"
+model = "gpt-6.1-terra"
+model_reasoning_effort = "medium"
 sandbox_mode = "workspace-write"
 developer_instructions = """
 Follow the canonical contract in `.harness/agents/business-analyst.md` and `.harness/context-map.md`.

@@ -3,9 +3,10 @@ name: qa-planner
 role: Senior QA Test Strategist
 mode: subagent
 model_tier:
-  profile: balanced
-  antigravity: flash
-  codex_reasoning_effort: medium
+  profile: balanced-deep
+  antigravity: inherit
+  codex_model: gpt-6.1-terra
+  codex_reasoning_effort: high
 permissions:
   code_write: false
   openspec_write: false

@@ -1,0 +1,8 @@
+# TagsFlow AI — Codex CLI Configuration
+# Shared skills are discovered automatically from `.agents/skills/` (shared with Antigravity).
+# Custom real subagents live in `.codex/agents/*.toml`.
+
+model = "gpt-6.1-terra"
+model_reasoning_effort = "medium"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"

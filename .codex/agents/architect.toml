@@ -1,5 +1,6 @@
 name = "architect"
 description = "Pragmatic Senior Software Architect for TagsFlow AI (frontend, backend, and full-stack contracts). Designs right-sized, evolvable architectures in OpenSpec design.md with clear didactic explanations."
+model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 developer_instructions = """

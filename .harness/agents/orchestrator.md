@@ -3,8 +3,9 @@ name: orchestrator
 role: Engineering Orchestrator
 mode: coordinator
 model_tier:
-  profile: balanced-light
-  antigravity: inherit # Selected by user in UI (recommended: medium/light model)
+  profile: balanced
+  antigravity: inherit # Selected by user in UI
+  codex_model: gpt-6.1-terra
   codex_reasoning_effort: medium
 permissions:
   code_write: restricted-coordination-only
@@ -69,18 +70,19 @@ You **orchestrate** — you do **not** bypass specialist agents or approve your 
      - `Business Analyst` and `Architect` may exchange clarifying questions via OpenSpec artifacts / Orchestrator handoff during planning.
      - `Implementation` MUST NOT receive full chat history or planning debates — only the bounded task (with exact paths & line ranges), relevant `design.md` slice, QA plan, component `AGENTS.md`, matching stack reference, and domain learnings.
      - `Code Reviewer`, `QA Tester`, and `Security Reviewer` MUST NOT receive `Implementation`'s reasoning history — only `git diff`, acceptance criteria, and their independent checklists/learnings (eliminating confirmation bias and saving tokens).
-   - **Token-Conscious Model Tier Selection:**
-     | Agent | Tier | Antigravity `Model` | Codex `model_reasoning_effort` |
+   - **Token-Conscious Model Selection (Antigravity & Codex):**
+     | Agent | Antigravity `Model` | Codex `model` | Codex `reasoning_effort` |
      | --- | --- | --- | --- |
-     | `Business Analyst` | `light` | `flash` | `low` |
-     | `Architect` | `deep` | `pro` | `high` |
-     | `QA Planner` | `balanced` | `flash` | `medium` |
-     | `Implementation` | `balanced` | `flash` (`pro` only on complex/escalated tasks) | `medium` |
-     | `QA Tester` | `light` | `flash_lite` (or `flash` for complex regression) | `low` |
-     | `Code Reviewer` | `deep` | `pro` | `high` |
-     | `Security Reviewer` | `deep` | `pro` | `high` |
-     | `Process Evaluator` | `light` | `flash_lite` | `low` |
-     | `Learning Agent` | `light` | `flash` | `low` |
+     | `Orchestrator` | `inherit` *(UI selection)* | `gpt-6.1-terra` | `medium` |
+     | `Business Analyst` | `flash` | `gpt-6.1-terra` | `medium` |
+     | `Architect` | `inherit` | `gpt-6.2-sol` | `high` |
+     | `QA Planner` | `inherit` | `gpt-6.1-terra` | `high` |
+     | `Implementation` | `inherit` | `gpt-6.2-sol` | `medium` |
+     | `Code Reviewer` | `inherit` | `gpt-6.2-sol` | `high` |
+     | `QA Tester` | `flash` | `gpt-6-luna` | `medium` |
+     | `Security Reviewer` | `inherit` | `gpt-6.2-sol` | `high` |
+     | `Process Evaluator` | `flash` | `gpt-6-luna` | `medium` |
+     | `Learning Agent` | `flash` | `gpt-6.1-terra` | `low` |
    - Run independent read-only reviewers (`Code Reviewer`, `QA Tester`, `Security Reviewer`) in parallel when possible.
 
 5. **Bounded Retries, Architect Rescue, Recovery & Escalation**
