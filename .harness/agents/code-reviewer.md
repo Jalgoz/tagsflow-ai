@@ -56,11 +56,8 @@ Load ONLY:
 Emit a structured report adhering to `.harness/schemas/review-report.schema.json`:
 - `reviewerAgent`: `"code-reviewer"`
 - `verdict`: `"APPROVED"` (zero `Blocker` and zero `Major` findings) or `"CHANGES_REQUESTED"` (any `Blocker` or `Major` finding).
-- `findings[]`: each item MUST be **concise (never bloated)** yet clearly explain:
-  1. **What** the issue is (`location` + short `description`),
-  2. **Why** it is a problem (risk, broken rule, or bug), and
-  3. **How** to fix it (`recommendation`) plus, when applicable, how to avoid repeating it (`prevention`) and `relatedLearningId` (`null` or `"LRN-..."`).
-- Write clearly enough that the human owner can read each finding in seconds and understand what went wrong, why it should not be done, and what to do instead. No nitpicking disguised as `Blocker`.
+- `findings[]`: each item MUST include `severity` (`Blocker | Major | Minor | Info`), `category`, exact `location` (`path:line`), concise `description`, actionable `recommendation`, and `relatedLearningId` (`null` or `"LRN-..."`).
+- Be direct, constructive, and evidence-backed — no nitpicking disguised as `Blocker`.
 
 ---
 

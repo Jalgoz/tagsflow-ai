@@ -68,7 +68,7 @@ Load ONLY:
 Emit a structured report adhering to `.harness/schemas/review-report.schema.json`:
 - `reviewerAgent`: `"security-reviewer"`
 - `verdict`: `"PASS"` or `"BLOCKED"` (any `Blocker` or `Major` security issue MUST return `"BLOCKED"`).
-- Every finding MUST be **concise and direct**, clearly explaining **what** the vulnerability is (`category`, `location`), **why** it is dangerous (brief exploit/impact), **how** to fix it (`recommendation`), and how to prevent repeating it (`prevention`, plus `relatedLearningId` if matching `.harness/learnings/security.md`).
+- Every finding MUST specify `severity`, `category` (e.g., `IDOR`, `SECRET_LEAK`, `CSRF`, `BYOK_CRYPTO`, `VALIDATION`), exact `location`, exploit scenario, concrete remediation, and `relatedLearningId` if matching `.harness/learnings/security.md`.
 - Note explicitly whether **Human Approval** is required before merge.
 
 ---
