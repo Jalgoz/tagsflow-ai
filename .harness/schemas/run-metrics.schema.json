@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tagsflow.local/harness/schemas/run-metrics.schema.json",
+  "title": "Harness Run Observability Metrics",
+  "description": "Honest observability telemetry for a task run. Metrics unavailable from the runtime MUST be null with availability='not_exposed_by_runtime' and NEVER fabricated.",
+  "type": "object",
+  "required": [
+    "runId",
+    "runtime",
+    "startedAt",
+    "finishedAt",
+    "outcome",
+    "agentsExecuted",
+    "humanInterventions",
+    "retries",
+    "reworkCycles",
+    "validations",
+    "tokenUsage"
+  ],
+  "properties": {
+    "runId": { "type": "string", "minLength": 1 },
+    "runtime": {
+      "type": "string",
+      "enum": ["antigravity", "codex", "manual-script"]
+    },
+    "startedAt": { "type": "string", "format": "date-time" },
+    "finishedAt": { "type": ["string", "null"], "format": "date-time" },
+    "totalDurationMs": { "type": ["integer", "null"], "minimum": 0 },
+    "outcome": {
+      "type": "string",
+      "enum": ["completed", "blocked", "aborted", "in_progress"]
+    },
+    "agentsExecuted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["agent", "mode", "durationMs", "verdict"],
+        "properties": {
+          "agent": { "type": "string" },
+          "mode": { "type": "string", "enum": ["coordinator", "subagent"] },
+          "durationMs": { "type": ["integer", "null"], "minimum": 0 },
+          "verdict": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "humanInterventions": { "type": "integer", "minimum": 0 },
+    "retries": { "type": "integer", "minimum": 0 },
+    "reworkCycles": { "type": "integer", "minimum": 0 },
+    "validations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["gate", "command", "passed"],
+        "properties": {
+          "gate": { "type": "string" },
+          "command": { "type": "string" },
+          "passed": { "type": "boolean" },
+          "durationMs": { "type": ["integer", "null"], "minimum": 0 },
+          "summary": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "tokenUsage": {
+      "type": "object",
+      "required": ["availability", "inputTokens", "outputTokens", "estimatedCostUsd"],
+      "properties": {
+        "availability": {
+          "type": "string",
+          "enum": ["measured", "not_exposed_by_runtime"]
+        },
+        "inputTokens": { "type": ["integer", "null"], "minimum": 0 },
+        "outputTokens": { "type": ["integer", "null"], "minimum": 0 },
+        "estimatedCostUsd": { "type": ["number", "null"], "minimum": 0 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

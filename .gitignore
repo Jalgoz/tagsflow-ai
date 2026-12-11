@@ -34,3 +34,6 @@ improvements.md
 .env.*
 !.env.example
 target/
+
+# Agentic harness local execution state and telemetry
+.harness/runs/

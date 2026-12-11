@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tagsflow.local/harness/schemas/review-report.schema.json",
+  "title": "Independent Review / Verification Report",
+  "description": "Structured verdict produced by Code Reviewer, QA Tester, Security Reviewer, or Process Evaluator.",
+  "type": "object",
+  "required": [
+    "reviewerAgent",
+    "targetRef",
+    "timestamp",
+    "verdict",
+    "summary",
+    "findings",
+    "checksRun"
+  ],
+  "properties": {
+    "reviewerAgent": {
+      "type": "string",
+      "enum": ["code-reviewer", "qa-tester", "security-reviewer", "process-evaluator"]
+    },
+    "targetRef": { "type": "string" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "verdict": {
+      "type": "string",
+      "enum": ["APPROVED", "CHANGES_REQUESTED", "BLOCKED", "PASS", "FAIL"]
+    },
+    "summary": { "type": "string", "minLength": 1 },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["severity", "category", "location", "description", "recommendation"],
+        "properties": {
+          "severity": { "type": "string", "enum": ["Blocker", "Major", "Minor", "Info"] },
+          "category": { "type": "string" },
+          "location": { "type": "string" },
+          "description": { "type": "string" },
+          "recommendation": { "type": "string" },
+          "relatedLearningId": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "checksRun": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "status"],
+        "properties": {
+          "name": { "type": "string" },
+          "status": { "type": "string", "enum": ["passed", "failed", "skipped"] },
+          "evidence": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

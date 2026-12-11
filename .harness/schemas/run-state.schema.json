@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tagsflow.local/harness/schemas/run-state.schema.json",
+  "title": "Harness Run State",
+  "description": "Local recoverable state for an orchestrated task execution (.harness/runs/<run-id>/state.json).",
+  "type": "object",
+  "required": [
+    "runId",
+    "createdAt",
+    "updatedAt",
+    "branch",
+    "taskType",
+    "riskLevel",
+    "component",
+    "status",
+    "stages",
+    "retries",
+    "maxRetries"
+  ],
+  "properties": {
+    "runId": { "type": "string", "minLength": 1 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "branch": { "type": "string", "minLength": 1 },
+    "openspecChange": { "type": ["string", "null"] },
+    "openspecTaskId": { "type": ["string", "null"] },
+    "taskSummary": { "type": "string" },
+    "taskType": {
+      "type": "string",
+      "enum": [
+        "new-feature",
+        "approved-openspec-task",
+        "bugfix",
+        "architecture-change",
+        "docs-only",
+        "security-sensitive",
+        "harness-change"
+      ]
+    },
+    "riskLevel": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "critical"]
+    },
+    "component": {
+      "type": "string",
+      "enum": ["frontend", "backend", "shared-contract", "openspec", "harness", "monorepo"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["in_progress", "awaiting_human_approval", "blocked", "completed", "aborted"]
+    },
+    "skippedStages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["stage", "reason"],
+        "properties": {
+          "stage": { "type": "string" },
+          "reason": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "agent", "status"],
+        "properties": {
+          "name": { "type": "string" },
+          "agent": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "in_progress", "passed", "failed", "skipped"]
+          },
+          "startedAt": { "type": ["string", "null"], "format": "date-time" },
+          "completedAt": { "type": ["string", "null"], "format": "date-time" },
+          "verdict": { "type": ["string", "null"] },
+          "artifactPath": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "retries": { "type": "integer", "minimum": 0 },
+    "maxRetries": { "type": "integer", "minimum": 1, "maximum": 3 },
+    "humanApprovals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["gate", "approved", "timestamp"],
+        "properties": {
+          "gate": { "type": "string" },
+          "approved": { "type": "boolean" },
+          "timestamp": { "type": "string", "format": "date-time" },
+          "note": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "blockingReason": { "type": ["string", "null"] }
+  },
+  "additionalProperties": false
+}
