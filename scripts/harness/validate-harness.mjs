@@ -24,6 +24,7 @@ const MAX_AGENTS_MD_BYTES = 24000;
 
 const REQUIRED_AGENTS = [
   'orchestrator',
+  'codebase-investigator',
   'business-analyst',
   'architect',
   'qa-planner',
@@ -38,6 +39,7 @@ const REQUIRED_AGENTS = [
 const REQUIRED_CODEX_SUBAGENTS = REQUIRED_AGENTS.filter((a) => a !== 'orchestrator');
 
 const STRICT_READONLY_CODEX_AGENTS = new Set([
+  'codebase-investigator',
   'qa-planner',
   'code-reviewer',
   'security-reviewer',

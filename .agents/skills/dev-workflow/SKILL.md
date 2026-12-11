@@ -20,7 +20,7 @@ Follow this procedure when coordinating any non-trivial task in `Jalgoz/tagsflow
 ## Step 2: Classify & Emit 5-Line Routing Card
 
 Classify the task across 4 axes:
-- **Type:** `new-feature` | `approved-openspec-task` | `bugfix` | `architecture-change` | `docs-only` | `security-sensitive` | `harness-change`
+- **Type:** `question-and-investigation` | `new-feature` | `approved-openspec-task` | `bugfix` | `architecture-change` | `docs-only` | `security-sensitive` | `harness-change`
 - **Risk:** `low` | `medium` | `high` | `critical`
 - **Component:** `frontend` | `backend` | `shared-contract` | `openspec` | `harness` | `monorepo`
 - **OpenSpec state:** `none` | `draft` | `approved-with-pending-tasks`
@@ -39,6 +39,7 @@ Aprobación: <human approval checkpoints>
 
 | Condition | Active Pipeline |
 | --- | --- |
+| **Question / codebase or DB investigation** (read-only Q&A) | Delegate directly to `Codebase Investigator` (no planning, implementation, or review stages; no `runs/` telemetry required unless part of a larger task) |
 | **Approved OpenSpec change with pending tasks** (e.g., `establish-backend-foundation`) | **Skip** `Business Analyst` and `Architect` → `Spec Validation` → `QA Planner` → `Implementation` (1..N slices) → `Code Reviewer` + `QA Tester` (+ `Security Reviewer` if security-relevant) → `Process Evaluator` → `Learning Agent` |
 | **New feature or architectural change** (no approved spec) | `Business Analyst` → `Architect` → **[Human Approval of OpenSpec]** → `Spec Validation` → `QA Planner` → `Implementation` → Independent Reviews → **[Human Approval if critical]** → `Process Evaluator` → `Learning Agent` |
 | **Bugfix** (within existing approved spec) | `QA Planner` (reproduction test) → `Implementation` (TDD fix) → `Code Reviewer` + `QA Tester` (+ `Security Reviewer` if security bug) → `Process Evaluator` → `Learning Agent` |

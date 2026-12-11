@@ -24,6 +24,7 @@ Agents MUST load only the minimum tiers required for their role and task. Never 
 | Agent | Required Tiers | Conditional / Optional | Explicitly Forbidden to Bulk-Load |
 | --- | --- | --- | --- |
 | **Orchestrator** | T1 (root), T4 (status/tasks), T7 (`git status`, run state) | T6 (`orchestration.md`), T3 (`docs/monorepo.md`) | Full source trees or all 21 `openspec/specs/` |
+| **Codebase Investigator** | Targeted source/migration/OpenSpec files matching the question only | T2/T4 affected specs, local dev DB read-only `SELECT` | Editing files, `.env` secrets, unrelated stack files |
 | **Business Analyst** | T1 (root), T2 (affected capabilities + Cloud contract), T4 (if draft exists) | T6 (`orchestration.md`) | Implementation source files unless verifying current behavior |
 | **Architect** | T1 (root + affected component), T3, T4 (`proposal.md`, `specs/`) | T2 (affected capabilities), T6 (affected stack) | Unrelated frontend/backend UI or test boilerplate |
 | **QA Planner** | T1 (affected component), T4 (`specs/`, `design.md`, `tasks.md`), T6 (`testing.md`) | T2 (affected capabilities) | Unrelated modules |

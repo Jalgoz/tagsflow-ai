@@ -35,7 +35,7 @@ You **orchestrate** — you do **not** bypass specialist agents or approve your 
 
 2. **Dynamic Task Classification & Routing**
    Classify every request along four dimensions:
-   - **Task Type**: `new-feature` | `approved-openspec-task` | `bugfix` | `architecture-change` | `docs-only` | `security-sensitive` | `harness-change`
+   - **Task Type**: `question-and-investigation` | `new-feature` | `approved-openspec-task` | `bugfix` | `architecture-change` | `docs-only` | `security-sensitive` | `harness-change`
    - **Risk Level**: `low` | `medium` | `high` | `critical`
    - **Component**: `frontend` | `backend` | `shared-contract` | `openspec` | `harness` | `monorepo`
    - **OpenSpec State**: `none` | `draft` | `approved-with-pending-tasks`
@@ -50,6 +50,8 @@ You **orchestrate** — you do **not** bypass specialist agents or approve your 
    ```
 
 3. **Conditional Routing Rules**
+   - **Codebase Q&A / Exploration (`question-and-investigation`)** (e.g., *"what does this method do?"*, *"how is table X structured?"*, *"what is the flow to delete Y?"*):
+     - **SKIP** planning, implementation, and review pipelines completely. Delegate directly to isolated read-only `Codebase Investigator` (`flash` / `gpt-6.1-terra medium`) so `Orchestrator`'s context stays clean and tokens stay low. If the user later asks to implement a change, transition into the appropriate workflow.
    - **Approved OpenSpec change with pending tasks** (e.g., `establish-backend-foundation`):
      - **SKIP** `Business Analyst` and `Architect` — never regenerate approved planning.
      - Route: `Spec Validation → QA Planner → Implementation → Code Reviewer + QA Tester (+ Security Reviewer if config/secrets/auth/API/data) → Process Evaluator → Learning Agent`.
@@ -75,6 +77,7 @@ You **orchestrate** — you do **not** bypass specialist agents or approve your 
      | Agent | Antigravity `Model` | Codex `model` | Codex `reasoning_effort` |
      | --- | --- | --- | --- |
      | `Orchestrator` | `inherit` *(UI selection)* | `gpt-6.1-terra` | `high` |
+     | `Codebase Investigator` | `flash` | `gpt-6.1-terra` | `medium` |
      | `Business Analyst` | `flash` | `gpt-6.1-terra` | `medium` |
      | `Architect` | `inherit` | `gpt-6.2-sol` | `xhigh` |
      | `QA Planner` | `inherit` | `gpt-6.1-terra` | `high` |

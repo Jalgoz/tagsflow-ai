@@ -11,6 +11,7 @@ TagsFlow AI uses a reusable, tool-agnostic **Agentic Engineering Harness** built
 ```mermaid
 flowchart TD
     Req["Task Request"] --> Orc["Orchestrator (5-line Routing Card)"]
+    Orc -->|"Codebase / DB / Flow Q&A (read-only)"| Inv["Codebase Investigator (read-only Q&A)"]
     Orc -->|"New feature / arch change (no spec)"| Plan["Business Analyst -> Architect -> Human Approval"]
     Orc -->|"Approved OpenSpec change (e.g. establish-backend-foundation)"| Fast["Skip BA & Architect -> Spec Validation"]
     Orc -->|"Bugfix"| Bug["QA Planner (repro test)"]
@@ -49,14 +50,14 @@ flowchart TD
 | `AGENTS.md`, `frontend/AGENTS.md`, `backend/AGENTS.md` | Lean always-on permanent rules (hierarchical by directory) | Antigravity + Codex |
 | `openspec/` | Product specifications (`specs/`), active changes (`changes/`), and history (`archive/`) | Antigravity + Codex + CI |
 | `.agents/skills/` | 12 custom harness skills (with progressive `references/` per stack) + official OpenSpec skills | Antigravity + Codex |
-| `.harness/agents/` | Canonical senior contracts for all 10 agents (roles, permissions, model tiers) | Antigravity + Codex |
+| `.harness/agents/` | Canonical senior contracts for all 11 agents (roles, permissions, model tiers) | Antigravity + Codex |
 | `.harness/engineering-standards.md` | Portable, language-agnostic craft & architecture standards (SOLID/DIP, DRY/reuse, immutability, zero hardcoded literals, zero duplicate libraries) | Architect, Implementation, Code Reviewer |
 | `.harness/context-map.md` | 7-tier progressive context loading matrix + strict **Context Firewall** | All agents |
 | `.harness/learnings/` | Versioned, deduplicated learnings by domain (`frontend`, `backend`, `security`, `testing`, `orchestration`) + human-approved `proposals/` | Implementation, Reviewers, Learning Agent |
 | `.harness/evals/` | `process-rubric.md` (0–100 process audit) + `agent-evals/` (reproducible behavioral benchmarks) | Process Evaluator + Maintainers |
 | `scripts/harness/` | Deterministic zero-dependency Node.js gates (`check-gates.mjs`, `check-secrets.mjs`, `validate-harness.mjs`, `run-trimmed.mjs`, `hook-guard.mjs`) | Local CLI + Hooks + CI |
 | `.agents/hooks.json` | Antigravity `PreToolUse` safety guardrail (`deny` direct commits/push to `main`/`standalone` and `.env` access) | Antigravity |
-| `.codex/config.toml` & `.codex/agents/*.toml` | Codex CLI defaults and 9 real custom subagent adapters with model + reasoning effort + sandbox enforcement | Codex |
+| `.codex/config.toml` & `.codex/agents/*.toml` | Codex CLI defaults and 10 real custom subagent adapters with model + reasoning effort + sandbox enforcement | Codex |
 
 ---
 
@@ -69,6 +70,7 @@ flowchart TD
 | Agent | Antigravity `Model` | Codex `model` | Codex `reasoning_effort` | Permissions |
 | --- | --- | --- | --- | --- |
 | `Orchestrator` | `inherit` *(UI choice)* | `gpt-6.1-terra` | `high` | Coordinator |
+| `Codebase Investigator` | `flash` | `gpt-6.1-terra` | `medium` | `read-only` (code, OpenSpec, local DB `SELECT` only) |
 | `Business Analyst` | `flash` | `gpt-6.1-terra` | `medium` | OpenSpec `proposal`/`specs` only |
 | `Architect` | `inherit` | `gpt-6.2-sol` | `xhigh` | OpenSpec `design`/`tasks` only |
 | `QA Planner` | `inherit` | `gpt-6.1-terra` | `high` | `read-only` |
