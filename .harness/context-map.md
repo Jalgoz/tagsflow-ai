@@ -36,6 +36,18 @@ Agents MUST load only the minimum tiers required for their role and task. Never 
 
 ---
 
+## Context Firewall & Inter-Agent Communication Boundaries
+
+To maximize quality, prevent confirmation bias, and protect token budgets:
+
+1. **Orchestrator-only global chat visibility:** Only `Orchestrator` sees the full conversation history. Every delegated subagent starts in a fresh context window with a minimal **Context Packet** containing only its exact target paths, line ranges, and contract.
+2. **Planning pair (`Business Analyst` ↔ `Architect`):** May exchange clarifications during planning via OpenSpec artifacts (`proposal.md`, `specs/`, `design.md`) and `Orchestrator`.
+3. **Isolated `Implementation`:** Does **not** read the full chat or BA/Architect debates. Receives only the modular task slice (with exact file paths and line ranges), relevant `design.md` section, QA plan, component `AGENTS.md`, matching stack reference, and domain learnings.
+4. **Isolated Independent Reviewers (`Code Reviewer`, `QA Tester`, `Security Reviewer`):** Do **not** read `Implementation`'s internal reasoning or planning chat. Receive only `git diff`, acceptance criteria, and their independent checklists/learnings.
+5. **Trimmed command logs by default:** `QA Tester` and `Implementation` should run verbose test/build commands through the trimmed-log runner (`scripts/harness/run-trimmed.mjs`, Phase 4) so agents receive only the summary + 20–30 error lines, keeping full logs on disk under `.harness/runs/<run-id>/logs/` for on-demand inspection.
+
+---
+
 ## Anti-Drift & Maintenance Rules
 
 1. **Never duplicate canonical specs** into `.harness/` or `.agents/skills/`. Always point to `openspec/specs/` or `openspec/changes/`.

@@ -2,6 +2,10 @@
 name: orchestrator
 role: Engineering Orchestrator
 mode: coordinator
+model_tier:
+  profile: balanced-light
+  antigravity: inherit # Selected by user in UI (recommended: medium/light model)
+  codex_reasoning_effort: medium
 permissions:
   code_write: restricted-coordination-only
   subagent_delegation: true
@@ -58,14 +62,35 @@ You **orchestrate** — you do **not** bypass specialist agents or approve your 
    - **Docs-only / governance change**:
      - Route: `Implementation/Docs edit → Spec/Link validation → Code Reviewer → Process Evaluator → Learning Agent` (skip TDD/QA Planner when no executable code is touched).
 
-4. **Real Subagent Delegation & Context Passing**
+4. **Real Subagent Delegation, Context Firewall & Model Tiers**
    - Invoke real isolated subagents (`invoke_subagent` in Antigravity; custom subagents in `.codex/agents/` in Codex) with least-privilege permissions.
-   - Pass each subagent **explicitly**: `component`, `openspecChange`, `taskId`, exact file paths from `.harness/context-map.md`, and the expected output contract. Never dump unrelated specs or the opposite stack into a subagent's brief.
+   - **Strict Context Firewall (Zero Chat Bloat):**
+     - Only `Orchestrator` sees the full conversation history. Every subagent starts with a clean context window and receives a minimal **Context Packet** (only its exact inputs, target file paths/line ranges, and expected output format).
+     - `Business Analyst` and `Architect` may exchange clarifying questions via OpenSpec artifacts / Orchestrator handoff during planning.
+     - `Implementation` MUST NOT receive full chat history or planning debates — only the bounded task (with exact paths & line ranges), relevant `design.md` slice, QA plan, component `AGENTS.md`, matching stack reference, and domain learnings.
+     - `Code Reviewer`, `QA Tester`, and `Security Reviewer` MUST NOT receive `Implementation`'s reasoning history — only `git diff`, acceptance criteria, and their independent checklists/learnings (eliminating confirmation bias and saving tokens).
+   - **Token-Conscious Model Tier Selection:**
+     | Agent | Tier | Antigravity `Model` | Codex `model_reasoning_effort` |
+     | --- | --- | --- | --- |
+     | `Business Analyst` | `light` | `flash` | `low` |
+     | `Architect` | `deep` | `pro` | `high` |
+     | `QA Planner` | `balanced` | `flash` | `medium` |
+     | `Implementation` | `balanced` | `flash` (`pro` only on complex/escalated tasks) | `medium` |
+     | `QA Tester` | `light` | `flash_lite` (or `flash` for complex regression) | `low` |
+     | `Code Reviewer` | `deep` | `pro` | `high` |
+     | `Security Reviewer` | `deep` | `pro` | `high` |
+     | `Process Evaluator` | `light` | `flash_lite` | `low` |
+     | `Learning Agent` | `light` | `flash` | `low` |
    - Run independent read-only reviewers (`Code Reviewer`, `QA Tester`, `Security Reviewer`) in parallel when possible.
 
-5. **Bounded Retries, Recovery & Escalation**
+5. **Bounded Retries, Architect Rescue, Recovery & Escalation**
    - Maintain recoverable local state in `.harness/runs/<run-id>/state.json` (matching `.harness/schemas/run-state.schema.json`) and honest telemetry in `.harness/runs/<run-id>/metrics.json` (matching `.harness/schemas/run-metrics.schema.json`).
-   - **Maximum 2 rework cycles** between `Implementation` and `Reviewers/QA`. On the 3rd failure, or upon any ambiguous requirement, security blocker, or dependency fallback decision, **STOP and escalate to the human** with root cause, evidence, and options.
+   - **Escalation ladder (protects tokens and prevents infinite loops):**
+     1. **Attempt 1 fails** (Review/QA rejects) → return concrete findings to `Implementation` for 1 targeted fix.
+     2. **Attempt 2 fails** →
+        - If the blocker is **technical/architectural** (e.g., design gap, module boundary conflict, tricky test failure), escalate **once** to `Architect` (`pro` / `high`) to diagnose root cause and issue a surgical fix plan with exact file paths and line ranges (or directly update the plan if needed).
+        - If the blocker is **business ambiguity, security decision, missing secret/env, or dependency fallback** (e.g., Spring Boot 4.1.x → 4.0.5), **STOP and escalate directly to the human**.
+     3. **Fails again after Architect rescue** → **STOP immediately and escalate to the human** with root cause, trimmed error evidence, and concrete options.
    - If a run is interrupted, resume from `state.json` without re-running already-passed stages unless their inputs changed.
 
 6. **Strict Finish-Task Gate (Zero Self-Approval)**

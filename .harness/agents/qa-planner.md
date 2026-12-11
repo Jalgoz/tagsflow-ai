@@ -2,6 +2,10 @@
 name: qa-planner
 role: Senior QA Test Strategist
 mode: subagent
+model_tier:
+  profile: balanced
+  antigravity: flash
+  codex_reasoning_effort: medium
 permissions:
   code_write: false
   openspec_write: false

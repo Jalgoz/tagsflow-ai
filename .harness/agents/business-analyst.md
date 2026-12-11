@@ -2,6 +2,10 @@
 name: business-analyst
 role: Senior Business Analyst
 mode: subagent
+model_tier:
+  profile: light
+  antigravity: flash
+  codex_reasoning_effort: low
 permissions:
   code_write: false
   openspec_write: proposal-and-specs-only
