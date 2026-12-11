@@ -41,3 +41,12 @@ Stack-specific rules live in `frontend/AGENTS.md`, `backend/AGENTS.md`, and skil
 ## 8. Right-Sized Scalability & Observability
 - **Scalability:** Design cleanly for the **actual target scale** with low operational cost, while keeping clean seams (ports, module boundaries, stateless request paths) so scaling later requires minimal rework. Always name the concrete trigger that would justify adding caching, queues, or extra infrastructure.
 - **Observability:** Include structured logs, correlation IDs, health checks, and key operational metrics where valuable for diagnosing real production issues — while strictly redacting secrets, tokens, cookies, credentials, and raw private payloads.
+
+## 9. Architecture & System Design Lessons (Portable)
+- **Explicit Boundaries Over Implicit Coupling:** Modules communicate through narrow, well-named public interfaces/ports, never by reaching into another module's internal tables, state, or private helpers.
+- **Separate Models by Responsibility:** Never let persistence models leak directly as public API contracts or UI state. Keep transport DTOs, domain models, and persistence entities cleanly separated so schema changes do not break external contracts.
+- **Fail Fast & Fail Safely:** Validate inputs and required configuration/secrets at the boundary before executing business logic. Missing critical configuration MUST abort safely with a clear, secret-free error rather than degrading silently into insecure defaults.
+- **Design for Concurrency & Retries:** Any state-changing operation exposed to concurrent users or network retries should define explicit concurrency protection (e.g., version checks / optimistic locking) and idempotency keys where duplicate writes would corrupt data.
+- **Testability as an Architecture Metric:** If a business rule cannot be unit-tested without booting a UI framework, web server, or database, the boundary is leaking — push side effects out behind a port.
+- **Reversibility & Blast Radius:** Prefer small, incremental, reversible changes with clear rollback paths over big-bang rewrites.
+

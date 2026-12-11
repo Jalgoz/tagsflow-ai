@@ -1,0 +1,317 @@
+#!/usr/bin/env node
+/**
+ * Deterministic structural validator for the TagsFlow AI Agentic Engineering Harness.
+ *
+ * Verifies:
+ * - Hierarchical AGENTS.md size budgets (<= 24,000 bytes per Antigravity limit)
+ * - Context Map, Universal Engineering Standards, and JSON Schemas
+ * - All 10 canonical agents in `.harness/agents/` and skill references
+ * - `.codex/config.toml` and all 9 Codex subagent `.toml` files (including read-only enforcement)
+ * - All skills in `.agents/skills/<name>/SKILL.md` (frontmatter + relative reference links)
+ * - `.agents/hooks.json` validity
+ * - Absence of retired legacy directories (`.opencode/`, `.agent/workflows/`)
+ * - Optional Phase 5 artifacts (`.harness/learnings/`, `.harness/evals/`) once present
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..');
+
+const MAX_AGENTS_MD_BYTES = 24000;
+
+const REQUIRED_AGENTS = [
+  'orchestrator',
+  'business-analyst',
+  'architect',
+  'qa-planner',
+  'implementation',
+  'code-reviewer',
+  'qa-tester',
+  'security-reviewer',
+  'process-evaluator',
+  'learning-agent',
+];
+
+const REQUIRED_CODEX_SUBAGENTS = REQUIRED_AGENTS.filter((a) => a !== 'orchestrator');
+
+const STRICT_READONLY_CODEX_AGENTS = new Set([
+  'qa-planner',
+  'code-reviewer',
+  'security-reviewer',
+  'process-evaluator',
+]);
+
+const REQUIRED_HARNESS_SKILLS = [
+  'dev-workflow',
+  'context-loading',
+  'business-analysis',
+  'architecture-design',
+  'qa-planning',
+  'spec-validation',
+  'tdd-implementation',
+  'code-and-arch-review',
+  'qa-verification',
+  'security-review',
+  'workflow-evaluation',
+  'capture-learnings',
+];
+
+const VALID_HOOK_EVENTS = new Set([
+  'SessionStart',
+  'PreToolUse',
+  'PostToolUse',
+  'PreInvocation',
+  'PostInvocation',
+  'Stop',
+]);
+
+const errors = [];
+const warnings = [];
+
+const fail = (msg) => errors.push(msg);
+const warn = (msg) => warnings.push(msg);
+
+const readUtf8 = (relPath) => fs.readFileSync(path.join(REPO_ROOT, relPath), 'utf8');
+const exists = (relPath) => fs.existsSync(path.join(REPO_ROOT, relPath));
+
+const extractFrontmatter = (content) => {
+  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  return match ? match[1] : null;
+};
+
+const checkAgentsMd = () => {
+  for (const relPath of ['AGENTS.md', 'frontend/AGENTS.md', 'backend/AGENTS.md']) {
+    if (!exists(relPath)) {
+      fail(`Missing permanent rule file: ${relPath}`);
+      continue;
+    }
+    const size = fs.statSync(path.join(REPO_ROOT, relPath)).size;
+    if (size > MAX_AGENTS_MD_BYTES) {
+      fail(`${relPath} exceeds 24KB Antigravity per-file cap (${size} bytes)`);
+    }
+  }
+};
+
+const checkRetiredDirs = () => {
+  for (const relPath of ['.opencode', '.agent/workflows', '.codex/skills']) {
+    if (exists(relPath)) {
+      fail(`Retired legacy directory must not exist: ${relPath}`);
+    }
+  }
+};
+
+const checkCoreHarnessDocsAndSchemas = () => {
+  for (const relPath of ['.harness/context-map.md', '.harness/engineering-standards.md']) {
+    if (!exists(relPath)) fail(`Missing core harness doc: ${relPath}`);
+  }
+
+  for (const schema of ['run-state', 'run-metrics', 'review-report']) {
+    const relPath = `.harness/schemas/${schema}.schema.json`;
+    if (!exists(relPath)) {
+      fail(`Missing schema: ${relPath}`);
+      continue;
+    }
+    try {
+      JSON.parse(readUtf8(relPath));
+    } catch (err) {
+      fail(`Invalid JSON in ${relPath}: ${err.message}`);
+    }
+  }
+};
+
+const checkSkills = () => {
+  const skillsRoot = path.join(REPO_ROOT, '.agents', 'skills');
+  if (!fs.existsSync(skillsRoot)) {
+    fail('Missing .agents/skills directory');
+    return new Set();
+  }
+
+  const discovered = new Set();
+  const dirs = fs.readdirSync(skillsRoot, { withFileTypes: true }).filter((d) => d.isDirectory());
+
+  for (const dir of dirs) {
+    const skillName = dir.name;
+    const relSkillPath = `.agents/skills/${skillName}/SKILL.md`;
+    if (!exists(relSkillPath)) {
+      fail(`Skill directory missing SKILL.md: ${relSkillPath}`);
+      continue;
+    }
+    discovered.add(skillName);
+
+    const content = readUtf8(relSkillPath);
+    const fm = extractFrontmatter(content);
+    if (!fm) {
+      fail(`Missing YAML frontmatter in ${relSkillPath}`);
+      continue;
+    }
+    const nameMatch = fm.match(/^name:\s*["']?([a-z0-9-]+)["']?\s*$/m);
+    if (!nameMatch) {
+      fail(`Missing 'name' in frontmatter of ${relSkillPath}`);
+    } else if (nameMatch[1] !== skillName) {
+      fail(`Skill frontmatter name '${nameMatch[1]}' does not match folder '${skillName}' in ${relSkillPath}`);
+    }
+    if (!/^description:\s*.+/m.test(fm)) {
+      fail(`Missing 'description' in frontmatter of ${relSkillPath}`);
+    }
+
+    // Validate relative markdown links inside SKILL.md (e.g., ./references/foo.md)
+    const linkMatches = content.matchAll(/\]\((\.[^)]+)\)/g);
+    for (const match of linkMatches) {
+      const target = match[1].split('#')[0];
+      const resolved = path.resolve(path.join(REPO_ROOT, '.agents', 'skills', skillName), target);
+      if (!fs.existsSync(resolved)) {
+        fail(`Broken relative link '${target}' in ${relSkillPath}`);
+      }
+    }
+  }
+
+  for (const required of REQUIRED_HARNESS_SKILLS) {
+    if (!discovered.has(required)) {
+      fail(`Missing required harness skill: .agents/skills/${required}/SKILL.md`);
+    }
+  }
+
+  return discovered;
+};
+
+const checkCanonicalAgents = (discoveredSkills) => {
+  for (const agent of REQUIRED_AGENTS) {
+    const relPath = `.harness/agents/${agent}.md`;
+    if (!exists(relPath)) {
+      fail(`Missing canonical agent contract: ${relPath}`);
+      continue;
+    }
+    const content = readUtf8(relPath);
+    const fm = extractFrontmatter(content);
+    if (!fm) {
+      fail(`Missing YAML frontmatter in ${relPath}`);
+      continue;
+    }
+
+    for (const field of ['name:', 'role:', 'mode:', 'model_tier:', 'skills:']) {
+      if (!fm.includes(field)) {
+        fail(`Missing '${field}' in frontmatter of ${relPath}`);
+      }
+    }
+
+    // Verify all declared skills exist in .agents/skills/
+    const skillsBlock = fm.match(/skills:\r?\n((?:\s+-\s+[a-z0-9-]+\r?\n?)+)/);
+    if (skillsBlock) {
+      for (const line of skillsBlock[1].split(/\r?\n/)) {
+        const m = line.match(/^\s+-\s+([a-z0-9-]+)\s*$/);
+        if (m && !discoveredSkills.has(m[1])) {
+          fail(`Agent ${relPath} references missing skill '${m[1]}'`);
+        }
+      }
+    }
+  }
+};
+
+const checkCodexConfigAndSubagents = () => {
+  if (!exists('.codex/config.toml')) {
+    fail('Missing .codex/config.toml');
+  } else {
+    const cfg = readUtf8('.codex/config.toml');
+    if (!/^model\s*=\s*"[^"]+"/m.test(cfg)) fail('.codex/config.toml missing model');
+    if (!/^model_reasoning_effort\s*=\s*"(low|medium|high|xhigh|max)"/m.test(cfg)) {
+      fail('.codex/config.toml missing valid model_reasoning_effort');
+    }
+  }
+
+  for (const agent of REQUIRED_CODEX_SUBAGENTS) {
+    const relPath = `.codex/agents/${agent}.toml`;
+    if (!exists(relPath)) {
+      fail(`Missing Codex subagent adapter: ${relPath}`);
+      continue;
+    }
+    const toml = readUtf8(relPath);
+    for (const key of ['name', 'description', 'model', 'model_reasoning_effort', 'sandbox_mode', 'developer_instructions']) {
+      if (!new RegExp(`^${key}\\s*=`, 'm').test(toml)) {
+        fail(`${relPath} missing required TOML field '${key}'`);
+      }
+    }
+
+    if (STRICT_READONLY_CODEX_AGENTS.has(agent)) {
+      if (!/^sandbox_mode\s*=\s*"read-only"/m.test(toml)) {
+        fail(`${relPath} MUST enforce sandbox_mode = "read-only"`);
+      }
+    }
+  }
+};
+
+const checkHooksJson = () => {
+  const relPath = '.agents/hooks.json';
+  if (!exists(relPath)) {
+    fail(`Missing Antigravity hooks config: ${relPath}`);
+    return;
+  }
+  try {
+    const parsed = JSON.parse(readUtf8(relPath));
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      fail('.agents/hooks.json must be a JSON object');
+      return;
+    }
+    for (const [hookName, cfg] of Object.entries(parsed)) {
+      for (const key of Object.keys(cfg)) {
+        if (key === 'enabled') continue;
+        if (!VALID_HOOK_EVENTS.has(key)) {
+          fail(`.agents/hooks.json hook '${hookName}' has invalid event '${key}'`);
+        }
+      }
+    }
+  } catch (err) {
+    fail(`Invalid JSON in ${relPath}: ${err.message}`);
+  }
+};
+
+const checkOptionalPhase5Artifacts = () => {
+  if (exists('.harness/learnings')) {
+    for (const ledger of ['frontend.md', 'backend.md', 'security.md', 'testing.md', 'orchestration.md']) {
+      if (!exists(`.harness/learnings/${ledger}`)) {
+        fail(`Missing learning ledger: .harness/learnings/${ledger}`);
+      }
+    }
+  } else {
+    warn('.harness/learnings/ not initialized yet (expected in Phase 5)');
+  }
+
+  if (exists('.harness/evals')) {
+    if (!exists('.harness/evals/process-rubric.md')) {
+      fail('Missing .harness/evals/process-rubric.md');
+    }
+  } else {
+    warn('.harness/evals/ not initialized yet (expected in Phase 5)');
+  }
+};
+
+const main = () => {
+  checkAgentsMd();
+  checkRetiredDirs();
+  checkCoreHarnessDocsAndSchemas();
+  const discoveredSkills = checkSkills();
+  checkCanonicalAgents(discoveredSkills);
+  checkCodexConfigAndSubagents();
+  checkHooksJson();
+  checkOptionalPhase5Artifacts();
+
+  for (const w of warnings) {
+    console.warn(`[validate-harness] WARN: ${w}`);
+  }
+
+  if (errors.length > 0) {
+    console.error(`[validate-harness] FAILED with ${errors.length} error(s):`);
+    for (const e of errors) {
+      console.error(`  - ${e}`);
+    }
+    process.exit(1);
+  }
+
+  console.log(
+    `[validate-harness] PASS: ${REQUIRED_AGENTS.length} agents, ${REQUIRED_CODEX_SUBAGENTS.length} Codex TOMLs, ${discoveredSkills.size} skills, schemas, and hooks verified.`
+  );
+};
+
+main();
