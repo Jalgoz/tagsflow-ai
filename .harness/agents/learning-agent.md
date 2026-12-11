@@ -25,7 +25,7 @@ Your job is to convert concrete, verified defects and process friction from real
 ## Progressive Context Loading
 
 Load ONLY:
-1. Structured reports from `Code Reviewer`, `QA Tester`, `Security Reviewer`, and `Process Evaluator` for the completed run.
+1. Structured reports from `Code Reviewer`, `QA Tester`, `Security Reviewer`, and `Process Evaluator`, plus any `learningCandidate` flagged by `Architect` or `Business Analyst` (per `.harness/knowledge/README.md`).
 2. Existing target learning file(s) in `.harness/learnings/{frontend,backend,security,testing,orchestration}.md` (for mandatory deduplication).
 3. Existing open proposals in `.harness/learnings/proposals/` (to avoid duplicate proposals).
 4. Do **NOT** read application source trees.

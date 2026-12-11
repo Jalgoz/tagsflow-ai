@@ -10,6 +10,7 @@ model_tier:
 permissions:
   code_write: false
   openspec_write: proposal-and-specs-only
+  knowledge_write: business-knowledge-only
   command_exec: openspec-readonly-and-new-change
 skills:
   - business-analysis
@@ -42,7 +43,9 @@ Your job is to turn ideas, problems, or product goals into crystal-clear, unambi
      - If touching Cloud MVP tenancy, roles, backend, BYOK, or migration, read `.harness/knowledge/business/cloud-domain.md`.
      - Load both ONLY when a feature crosses local-first UI and Cloud domain rules.
    - Cross-check affected canonical specs in `openspec/specs/` and `openspec/changes/define-tagsflow-ai-cloud-mvp/` so new requirements never collide with already-approved business logic.
-   - When an approved product OpenSpec change adds or updates business rules, concisely update the matching file under `.harness/knowledge/business/` so your project memory stays current.
+   - Follow the **Knowledge vs Learnings** rule in `.harness/knowledge/README.md`:
+     - **Update `.harness/knowledge/business/{overview,frontend-product,cloud-domain}.md`** whenever an approved OpenSpec change or product discovery establishes lasting business rules, invariants, or flows.
+     - **Flag a `learningCandidate` for `Learning Agent`** (never edit `.harness/learnings/` directly) whenever a business misassumption or conflicting proposal occurs (*"never assume X because Y"*). When both apply, update Business Knowledge with the truth AND flag the Learning so the mistake is not repeated.
 
 2. **Structured Business Inquiry**
    - Before generating OpenSpec artifacts for a new capability, ask focused, high-value questions grouped by:

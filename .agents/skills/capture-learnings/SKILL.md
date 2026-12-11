@@ -13,11 +13,11 @@ Maintain a high-signal, deduplicated engineering memory under `.harness/learning
 ## Step 1: Collect Verified Signals
 
 Read ONLY:
-1. Run verdicts from `Code Reviewer`, `QA Tester`, `Security Reviewer`, and `Process Evaluator`.
+1. Run verdicts from `Code Reviewer`, `QA Tester`, `Security Reviewer`, and `Process Evaluator`, plus any `learningCandidate` flagged by `Architect` or `Business Analyst`.
 2. Target ledger file(s) under `.harness/learnings/` (`frontend.md`, `backend.md`, `security.md`, `testing.md`, `orchestration.md`).
 3. Existing proposals in `.harness/learnings/proposals/`.
 
-Ignore noise: skip one-off typos, subjective style preferences, or unverified guesses. Capture only concrete, repeatable defects, architecture/security catches, test pitfalls, or workflow friction.
+Keep **Knowledge vs Learnings** strictly separated (see `.harness/knowledge/README.md`): store *"what mistake / wrong suggestion NOT to repeat"* here — never duplicate factual system/product documentation that belongs in `.harness/knowledge/`. Ignore noise: skip one-off typos, subjective style preferences, or unverified guesses. Capture only concrete, repeatable defects, wrong recommendations, architecture/security catches, test pitfalls, or workflow friction.
 
 ## Step 2: Classify & Deduplicate (Mandatory)
 

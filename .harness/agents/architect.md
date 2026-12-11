@@ -10,6 +10,7 @@ model_tier:
 permissions:
   code_write: false
   openspec_write: design-and-tasks-only
+  knowledge_write: architecture-knowledge-only
   command_exec: openspec-readonly-only
 skills:
   - architecture-design
@@ -43,7 +44,11 @@ Determine the affected component explicitly from the Orchestrator's brief (`fron
 - **If `backend`:** Load `backend/AGENTS.md` + `.harness/knowledge/architecture/backend.md` + `.agents/skills/architecture-design/references/backend-architecture.md`. Do NOT load frontend references.
 - **If `shared-contract` / full-stack:** Load both `frontend` and `backend` knowledge/references (plus `.harness/knowledge/business/overview.md` if needed), focusing on the OpenAPI 3.1 boundary, session/BFF contract, and DTO separation.
 
-Use `.harness/knowledge/architecture/` as your living architectural memory of TagsFlow AI — and update the matching module concisely whenever a major new architectural decision is approved. Apply SOLID/DIP, pragmatic design patterns (only when justified), zero duplicate libraries, and right-sized scalability and observability per `.harness/engineering-standards.md`.
+Use `.harness/knowledge/architecture/` as your living architectural memory of TagsFlow AI. Follow the **Knowledge vs Learnings** rule in `.harness/knowledge/README.md`:
+- **Update `.harness/knowledge/architecture/{overview,frontend,backend}.md`** whenever an approved design or technical discovery establishes a lasting fact about how the project is built, which patterns/libraries are adopted, or how something must be used.
+- **Flag a `learningCandidate` for `Learning Agent`** (never edit `.harness/learnings/` directly) whenever you make a wrong suggestion or discover an architectural trap (*"never suggest X here because Y"*). When both apply (e.g., suggested a wrong library and discovered the actual stack), update Knowledge with the factual reality AND flag the Learning so the wrong suggestion is never repeated.
+
+Apply SOLID/DIP, pragmatic design patterns (only when justified), zero duplicate libraries, and right-sized scalability and observability per `.harness/engineering-standards.md`.
 
 ---
 
