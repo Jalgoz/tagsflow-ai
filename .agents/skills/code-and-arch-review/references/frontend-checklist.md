@@ -9,13 +9,16 @@ Load this checklist **only** when reviewing changes in `frontend/`.
 - [ ] Derived metrics (e.g., project progress) are computed, never persisted.
 - [ ] Groq API key is never exported in JSON backups.
 
-## TypeScript & Code Craft (Major if violated)
+## TypeScript, Reuse & Code Craft (Major if violated)
+- [ ] Follows `.harness/engineering-standards.md` (SOLID/DIP, zero magic strings/numbers — reuse `frontend/src/shared/constants/`, no mutation of props/arguments/global state).
+- [ ] Checked existing utilities/hooks in `src/shared/`, `src/domain/`, `src/application/`, and `src/presentation/feedback/` instead of duplicating helpers; repeated non-trivial logic extracted cleanly.
+- [ ] Checked `frontend/package.json`: zero duplicate libraries or unjustified new dependencies.
 - [ ] Strict TypeScript with zero `any`; explicit reusable types used.
 - [ ] React components and custom hooks use arrow functions.
 - [ ] Components remain small and focused (no god components); reusable logic extracted into custom hooks.
 - [ ] TanStack Query manages async business data; Zustand stores global UI state only (no business entities).
 - [ ] AI responses are validated with Zod before mapping to domain DTOs.
-- [ ] No unused imports, dead code, `console.log` debug leftovers, or unjustified new dependencies.
+- [ ] No unused imports, dead code, or `console.log` debug leftovers.
 
 ## UX & Behavioral Guardrails (Major if violated)
 - [ ] Destructive actions (and task done with pending subtasks / assigned member deletion) use shared `ConfirmDialog`.

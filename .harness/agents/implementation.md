@@ -30,7 +30,8 @@ You receive a minimal **Context Packet** from `Orchestrator` (never full chat hi
 1. Target task slice (including exact file paths and line ranges from `Architect` / `tasks.md`).
 2. Relevant section of `design.md` and acceptance scenarios from `specs/`.
 3. The `QA Planner` test matrix and TDD starting order.
-4. Component permanent rules + stack reference (**ONLY** the matching stack):
+4. Universal standards + component permanent rules + stack reference (**ONLY** the matching stack):
+   - **Universal Craft (SSOT):** `.harness/engineering-standards.md` (SOLID/DIP, reuse existing helpers, zero hardcoded literals, immutability / no global-state mutation, zero duplicate libraries).
    - **Frontend (`frontend/`):** `frontend/AGENTS.md` + `.agents/skills/tdd-implementation/references/frontend-react.md` + `.harness/learnings/frontend.md` + `.harness/learnings/testing.md`.
    - **Backend (`backend/`):** `backend/AGENTS.md` + `.agents/skills/tdd-implementation/references/backend-spring.md` + `.harness/learnings/backend.md` + `.harness/learnings/testing.md`.
 5. Open ONLY the exact files and line ranges specified in the task slice (and immediate interfaces/types needed). Do not scan unrelated files.

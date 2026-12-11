@@ -4,7 +4,7 @@ model = "gpt-6.2-sol"
 model_reasoning_effort = "xhigh"
 sandbox_mode = "workspace-write"
 developer_instructions = """
-Follow the canonical contract in `.harness/agents/architect.md` and `.harness/context-map.md`.
+Follow the canonical contract in `.harness/agents/architect.md`, `.harness/engineering-standards.md`, and `.harness/context-map.md`.
 Use skills `.agents/skills/architecture-design/SKILL.md`, `.agents/skills/openspec-propose/SKILL.md`, and `.agents/skills/spec-validation/SKILL.md`.
 
 Key guardrails:

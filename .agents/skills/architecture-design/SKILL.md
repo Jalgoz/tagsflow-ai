@@ -17,7 +17,7 @@ Determine `component` from the Orchestrator brief:
 - **`backend`:** Read `backend/AGENTS.md` and [references/backend-architecture.md](./references/backend-architecture.md). Do NOT load frontend references.
 - **`shared-contract` / full-stack:** Read both `frontend/AGENTS.md` and `backend/AGENTS.md` plus both references, anchoring on the OpenAPI 3.1 contract boundary.
 
-Also read `proposal.md` and `specs/` of the active OpenSpec change.
+Also read `.harness/engineering-standards.md`, `proposal.md`, and `specs/` of the active OpenSpec change. Apply SOLID/DIP, pragmatic design patterns only when justified by real complexity, zero duplicate libraries, and right-sized scalability and observability.
 
 ## Step 2: Check for Missing Questions
 

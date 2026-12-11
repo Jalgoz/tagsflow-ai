@@ -14,7 +14,7 @@ Audit `git diff` in **strict read-only isolation** without reading `Implementati
 
 1. Inspect `git diff` (and immediate callers/callees only when needed).
 2. Read the relevant `specs/` and `design.md` slice for the task.
-3. Load **only** the matching component rules, checklist, and learnings:
+3. Load `.harness/engineering-standards.md` (universal craft: SOLID/DIP, reuse existing helpers, zero hardcoded literals, immutability, zero duplicate libraries) and **only** the matching component rules, checklist, and learnings:
    - **Frontend (`frontend/`):** `frontend/AGENTS.md`, [references/frontend-checklist.md](./references/frontend-checklist.md), `.harness/learnings/frontend.md`, `.harness/learnings/testing.md`.
    - **Backend (`backend/`):** `backend/AGENTS.md`, [references/backend-checklist.md](./references/backend-checklist.md), `.harness/learnings/backend.md`, `.harness/learnings/testing.md`.
 
@@ -22,7 +22,7 @@ Audit `git diff` in **strict read-only isolation** without reading `Implementati
 
 1. **Specification & Scope Fidelity:** Matches acceptance scenarios; no unauthorized scope creep or silent assumptions.
 2. **Architectural Boundaries:** Respects Ports & Adapters (frontend) or Spring Modulith hexagonal purity (backend); no prohibited imports or leaked persistence models.
-3. **Code Craft & Stack Rules:** Clean, modular, strongly typed, readable, no dead code or debug leftovers; UX/API guardrails preserved.
+3. **Code Craft, Reuse & Stack Rules:** Audit `.harness/engineering-standards.md` (SOLID/DIP, zero magic strings/numbers, no hidden global-state or parameter mutation, check existing codebase utilities before duplicating helpers, check `package.json`/`pom.xml` for duplicate libraries), strict typing, modularity, no dead code, and UX/API guardrails.
 4. **Test Quality & Recurring Learnings:** Real behavioral assertions (not empty mocks); check if the diff repeats any entry in `.harness/learnings/*.md` and cite `relatedLearningId` (`LRN-*`). If a new reusable mistake appears, flag it clearly so `Learning Agent` records it after the run.
 
 ## Step 3: Emit Structured Verdict

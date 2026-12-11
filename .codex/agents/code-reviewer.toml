@@ -4,7 +4,7 @@ model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 developer_instructions = """
-Follow the canonical contract in `.harness/agents/code-reviewer.md` and `.harness/context-map.md`.
+Follow the canonical contract in `.harness/agents/code-reviewer.md`, `.harness/engineering-standards.md`, and `.harness/context-map.md`.
 Use skills `.agents/skills/code-and-arch-review/SKILL.md` and `.agents/skills/context-loading/SKILL.md`.
 
 Key guardrails:

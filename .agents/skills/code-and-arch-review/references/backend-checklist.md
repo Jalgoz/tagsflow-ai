@@ -9,6 +9,12 @@ Load this checklist **only** when reviewing changes in `backend/`.
 - [ ] JPA entities are NEVER exposed directly as HTTP request/response DTOs.
 - [ ] Approved dependency matrix respected (Java 17, Spring Boot 4.1.x target — 4.0.5 only with documented human-approved fallback, Spring Modulith 2.1.x, JUnit 6.1.2, PostgreSQL 18.x).
 
+## Java Craft, Reuse & Dependencies (Major if violated)
+- [ ] Follows `.harness/engineering-standards.md` (SOLID/DIP, constructor injection — no field `@Autowired`, zero raw/untyped collections, zero magic strings/numbers — use enums/constants/typed properties).
+- [ ] Immutable value objects/DTOs (Java `record` where appropriate); no hidden mutation of shared state or method parameters.
+- [ ] Reuses existing module/shared helpers rather than duplicating logic; extracts repeated non-trivial logic cleanly without polluting `shared` with business rules.
+- [ ] Checked `backend/pom.xml`: zero duplicate libraries or unapproved dependency drift.
+
 ## API, Persistence & Concurrency (Blocker/Major if violated)
 - [ ] Endpoints live under `/api/v1` and align with the canonical OpenAPI 3.1 contract (once Phase 3 begins).
 - [ ] Errors use RFC 9457 Problem Details with stable error code, `correlationId`, and `fieldErrors`.

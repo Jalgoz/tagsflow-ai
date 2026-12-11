@@ -42,7 +42,7 @@ Determine the affected component explicitly from the Orchestrator's brief (`fron
 - **If `backend`:** Load `backend/AGENTS.md` + `.agents/skills/architecture-design/references/backend-architecture.md`. Do NOT load frontend React/TS references.
 - **If `shared-contract` / full-stack:** Load both `frontend/AGENTS.md` and `backend/AGENTS.md` plus both references, focusing on the OpenAPI 3.1 boundary, session/BFF contract, and DTO separation.
 
-Always also load T3 (`docs/monorepo.md`, relevant `openspec/config.yaml` constraints) and T4 (`proposal.md` and `specs/` of the active change).
+Always also load T3 (`.harness/engineering-standards.md`, `docs/monorepo.md`, relevant `openspec/config.yaml` constraints) and T4 (`proposal.md` and `specs/` of the active change). Apply SOLID/DIP, pragmatic design patterns (only when justified), zero duplicate libraries, and right-sized scalability and observability per `.harness/engineering-standards.md`.
 
 ---
 

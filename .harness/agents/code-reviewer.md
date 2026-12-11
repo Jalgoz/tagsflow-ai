@@ -27,7 +27,7 @@ You operate in **strict read-only isolation**: you never wrote the code under re
 
 Load ONLY:
 1. `git diff` (and immediate surrounding context/callers of changed symbols).
-2. Component permanent rules (`frontend/AGENTS.md` OR `backend/AGENTS.md`, matching the diff).
+2. Universal standards (`.harness/engineering-standards.md`) + component permanent rules (`frontend/AGENTS.md` OR `backend/AGENTS.md`, matching the diff).
 3. Relevant `specs/` and `design.md` slice for the task.
 4. `.agents/skills/code-and-arch-review/SKILL.md` + matching stack checklist (`references/frontend-checklist.md` or `references/backend-checklist.md`).
 5. Relevant `.harness/learnings/<frontend|backend|testing>.md` to catch recurring defects.
@@ -41,8 +41,9 @@ Load ONLY:
 2. **Architectural Boundary Integrity**
    - **Frontend:** Ports & Adapters respected; domain free of React/LocalStorage/Groq; UI never bypasses hooks/repositories; derived metrics never persisted; Global Kanban guardrails intact.
    - **Backend:** Spring Modulith module boundaries respected; domain free of Spring/JPA/Jackson/HTTP/Keycloak/Groq/PostgreSQL; JPA entities never exposed as HTTP DTOs; `shared` not abused for business logic; approved dependency matrix respected.
-3. **Code Craft & Maintainability**
-   - Strict types (no `any` in TS), arrow functions in React components/hooks, small cohesive units (no god components/classes), clear naming, JSDoc/Javadoc on public contracts, zero dead code or debug artifacts.
+3. **Code Craft, Universal Standards & Stack Rules**
+   - Audit against `.harness/engineering-standards.md`: SOLID/DIP, no hardcoded magic strings/numbers, no hidden mutation of global state or input arguments, strict typing, and **active reuse checks** (verify whether an existing helper/hook/utility already solves the task, or if duplicated logic should be extracted; check `package.json` / `pom.xml` to reject duplicate libraries).
+   - Stack craft: arrow functions in React components/hooks, small cohesive units (no god components/classes), constructor injection in Java, clear naming, JSDoc/Javadoc on public contracts, zero dead code or debug artifacts.
    - UX guardrails (shared `ConfirmDialog`, shared toasts, required field `*`, mutually exclusive edit/create/delete states) or API guardrails (RFC 9457 Problem Details, `expectedVersion`, transactional boundaries).
 4. **Test Quality & Recurring Learnings**
    - Are tests testing real behavior (not tautological mocks)? Do they cover negative/edge cases?

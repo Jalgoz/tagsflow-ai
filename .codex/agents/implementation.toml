@@ -4,7 +4,7 @@ model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 sandbox_mode = "workspace-write"
 developer_instructions = """
-Follow the canonical contract in `.harness/agents/implementation.md` and `.harness/context-map.md`.
+Follow the canonical contract in `.harness/agents/implementation.md`, `.harness/engineering-standards.md`, and `.harness/context-map.md`.
 Use skills `.agents/skills/tdd-implementation/SKILL.md`, `.agents/skills/context-loading/SKILL.md`, and `.agents/skills/openspec-apply-change/SKILL.md`.
 
 Key guardrails:

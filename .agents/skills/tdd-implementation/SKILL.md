@@ -13,7 +13,7 @@ Implement one cohesive, bounded slice with verifiable TDD evidence while obeying
 ## Step 1: Load Only Matching Stack Context & Learnings
 
 1. Read the assigned slice paths (and line ranges when provided), relevant `design.md` section, and `QA Planner` test matrix.
-2. Load **only** the matching component stack:
+2. Load `.harness/engineering-standards.md` (universal craft: SOLID/DIP, reuse before reinventing, zero hardcoded literals, immutability, zero duplicate libraries) and **only** the matching component stack:
    - **Frontend (`frontend/`):** read `frontend/AGENTS.md`, [references/frontend-react.md](./references/frontend-react.md), `.harness/learnings/frontend.md`, and `.harness/learnings/testing.md`.
    - **Backend (`backend/`):** read `backend/AGENTS.md`, [references/backend-spring.md](./references/backend-spring.md), `.harness/learnings/backend.md`, and `.harness/learnings/testing.md`.
 3. Never load the opposite stack reference or unrelated files.
