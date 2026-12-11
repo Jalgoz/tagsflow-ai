@@ -10,10 +10,15 @@ description: >-
 
 Turn product needs into crisp, unambiguous OpenSpec requirements without inventing technical architecture or duplicating official OpenSpec CLI workflows.
 
-## Step 1: Load Minimal Product Baseline
+## Step 1: Load Modular Product Knowledge (Progressive)
 
-1. Read root `AGENTS.md` and identify which capabilities in `openspec/specs/` and `openspec/changes/define-tagsflow-ai-cloud-mvp/` relate to the request.
-2. List existing business invariants that MUST remain protected (e.g., max 20 combined `ACTIVE` + pending `INVITED` memberships per workspace, every workspace always has an `OWNER`, derived project progress, one-level subtasks, Global Kanban status-only rule, Groq API key excluded from backups).
+1. Read root `AGENTS.md` and `.harness/knowledge/business/overview.md` (vision, golden invariants, Non-Goals).
+2. Load **only** the matching product knowledge module:
+   - Existing UI / local-first flows → `.harness/knowledge/business/frontend-product.md`
+   - Cloud MVP / tenancy / BYOK / migration → `.harness/knowledge/business/cloud-domain.md`
+   - Cross-cutting / migration → both.
+3. Inspect only the directly affected canonical specs in `openspec/specs/` and `openspec/changes/define-tagsflow-ai-cloud-mvp/` to guarantee zero collision with already-approved business logic.
+4. Once a product OpenSpec change is approved, concisely update the matching file under `.harness/knowledge/business/` so future analysis never starts from zero.
 
 ## Step 2: Probe Ambiguities (Concise Business Questions)
 

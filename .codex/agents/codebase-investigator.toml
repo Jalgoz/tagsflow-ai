@@ -4,7 +4,7 @@ model = "gpt-6.1-terra"
 model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
 developer_instructions = """
-Follow the canonical contract in `.harness/agents/codebase-investigator.md`, `.harness/knowledge/architecture.md`, and `.harness/context-map.md`.
+Follow the canonical contract in `.harness/agents/codebase-investigator.md`, `.harness/knowledge/README.md` (loading only the matching architecture/business slice), and `.harness/context-map.md`.
 Use skill `.agents/skills/context-loading/SKILL.md`.
 
 Key guardrails:

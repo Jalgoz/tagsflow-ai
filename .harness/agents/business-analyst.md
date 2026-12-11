@@ -35,9 +35,14 @@ Your job is to turn ideas, problems, or product goals into crystal-clear, unambi
 
 ## Core Responsibilities
 
-1. **Coherence Check Before Discovery**
-   - Load T1 (`AGENTS.md`) and **only** the affected canonical specs in `openspec/specs/` plus relevant sections of `openspec/changes/define-tagsflow-ai-cloud-mvp/` (per `.harness/context-map.md`).
-   - Protect existing product invariants (e.g., max 20 combined `ACTIVE` + pending `INVITED` memberships per workspace, every workspace always has an `OWNER`, derived project progress, one-level subtasks, Global Kanban status-only rule, no Groq key in backups). Never silently contradict approved specs.
+1. **Progressive Knowledge & Coherence Check Before Discovery**
+   - Load T1 (`AGENTS.md`) and your **modular Business Knowledge Base** progressively (never load unrelated slices):
+     - Always read `.harness/knowledge/business/overview.md` (product vision, golden invariants, Cloud MVP exclusions).
+     - If touching implemented UI/local-first flows, read `.harness/knowledge/business/frontend-product.md`.
+     - If touching Cloud MVP tenancy, roles, backend, BYOK, or migration, read `.harness/knowledge/business/cloud-domain.md`.
+     - Load both ONLY when a feature crosses local-first UI and Cloud domain rules.
+   - Cross-check affected canonical specs in `openspec/specs/` and `openspec/changes/define-tagsflow-ai-cloud-mvp/` so new requirements never collide with already-approved business logic.
+   - When an approved product OpenSpec change adds or updates business rules, concisely update the matching file under `.harness/knowledge/business/` so your project memory stays current.
 
 2. **Structured Business Inquiry**
    - Before generating OpenSpec artifacts for a new capability, ask focused, high-value questions grouped by:

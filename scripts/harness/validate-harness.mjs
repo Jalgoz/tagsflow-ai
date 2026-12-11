@@ -103,8 +103,18 @@ const checkRetiredDirs = () => {
   }
 };
 
+const REQUIRED_KNOWLEDGE_FILES = [
+  '.harness/knowledge/README.md',
+  '.harness/knowledge/architecture/overview.md',
+  '.harness/knowledge/architecture/frontend.md',
+  '.harness/knowledge/architecture/backend.md',
+  '.harness/knowledge/business/overview.md',
+  '.harness/knowledge/business/frontend-product.md',
+  '.harness/knowledge/business/cloud-domain.md',
+];
+
 const checkCoreHarnessDocsAndSchemas = () => {
-  for (const relPath of ['.harness/context-map.md', '.harness/engineering-standards.md', '.harness/knowledge/architecture.md']) {
+  for (const relPath of ['.harness/context-map.md', '.harness/engineering-standards.md', ...REQUIRED_KNOWLEDGE_FILES]) {
     if (!exists(relPath)) fail(`Missing core harness doc: ${relPath}`);
   }
 

@@ -37,12 +37,13 @@ Your job is to design right-sized, maintainable, secure, and evolvable technical
 
 ## Progressive Stack Context Loading
 
-Determine the affected component explicitly from the Orchestrator's brief (`frontend`, `backend`, or `shared-contract`):
-- **If `frontend`:** Load `frontend/AGENTS.md` + `.agents/skills/architecture-design/references/frontend-architecture.md`. Do NOT load backend Java/Spring references.
-- **If `backend`:** Load `backend/AGENTS.md` + `.agents/skills/architecture-design/references/backend-architecture.md`. Do NOT load frontend React/TS references.
-- **If `shared-contract` / full-stack:** Load both `frontend/AGENTS.md` and `backend/AGENTS.md` plus both references, focusing on the OpenAPI 3.1 boundary, session/BFF contract, and DTO separation.
+Determine the affected component explicitly from the Orchestrator's brief (`frontend`, `backend`, or `shared-contract`) and load ONLY the matching slices:
+- **Always:** `.harness/knowledge/architecture/overview.md`, `.harness/engineering-standards.md`, `docs/monorepo.md`, and `proposal.md` + `specs/` of the active change.
+- **If `frontend`:** Load `frontend/AGENTS.md` + `.harness/knowledge/architecture/frontend.md` + `.agents/skills/architecture-design/references/frontend-architecture.md`. Do NOT load backend references.
+- **If `backend`:** Load `backend/AGENTS.md` + `.harness/knowledge/architecture/backend.md` + `.agents/skills/architecture-design/references/backend-architecture.md`. Do NOT load frontend references.
+- **If `shared-contract` / full-stack:** Load both `frontend` and `backend` knowledge/references (plus `.harness/knowledge/business/overview.md` if needed), focusing on the OpenAPI 3.1 boundary, session/BFF contract, and DTO separation.
 
-Always also load T3 (`.harness/knowledge/architecture.md`, `.harness/engineering-standards.md`, `docs/monorepo.md`, relevant `openspec/config.yaml` constraints) and T4 (`proposal.md` and `specs/` of the active change). Use `.harness/knowledge/architecture.md` as your living architectural memory of TagsFlow AI (adopted patterns, tech radar, security baseline, what to avoid, and long-term evolution triggers) — and update it concisely whenever a major new architectural decision is approved. Apply SOLID/DIP, pragmatic design patterns (only when justified), zero duplicate libraries, and right-sized scalability and observability per `.harness/engineering-standards.md`.
+Use `.harness/knowledge/architecture/` as your living architectural memory of TagsFlow AI — and update the matching module concisely whenever a major new architectural decision is approved. Apply SOLID/DIP, pragmatic design patterns (only when justified), zero duplicate libraries, and right-sized scalability and observability per `.harness/engineering-standards.md`.
 
 ---
 

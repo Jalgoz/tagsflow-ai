@@ -52,7 +52,7 @@ flowchart TD
 | `.agents/skills/` | 12 custom harness skills (with progressive `references/` per stack) + official OpenSpec skills | Antigravity + Codex |
 | `.harness/agents/` | Canonical senior contracts for all 11 agents (roles, permissions, model tiers) | Antigravity + Codex |
 | `.harness/engineering-standards.md` | Portable, language-agnostic craft & architecture standards (SOLID/DIP, DRY/reuse, immutability, zero hardcoded literals, zero duplicate libraries) | Architect, Implementation, Code Reviewer |
-| `.harness/knowledge/architecture.md` | Living TagsFlow AI architecture knowledge base (adopted patterns, tech radar, security baseline, what to avoid, long-term scaling triggers) | Architect, Codebase Investigator, Reviewers |
+| `.harness/knowledge/` | Modular living project knowledge base split for progressive loading: `architecture/{overview,frontend,backend}.md` & `business/{overview,frontend-product,cloud-domain}.md` | Architect, Business Analyst, Investigator, Reviewers |
 | `.harness/context-map.md` | 7-tier progressive context loading matrix + strict **Context Firewall** | All agents |
 | `.harness/learnings/` | Versioned, deduplicated learnings by domain (`frontend`, `backend`, `security`, `testing`, `orchestration`) + human-approved `proposals/` | Implementation, Reviewers, Learning Agent |
 | `.harness/evals/` | `process-rubric.md` (0–100 process audit) + `agent-evals/` (reproducible behavioral benchmarks) | Process Evaluator + Maintainers |

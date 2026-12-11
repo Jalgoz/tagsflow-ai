@@ -8,7 +8,7 @@ Follow the canonical contract in `.harness/agents/business-analyst.md` and `.har
 Use skills `.agents/skills/business-analysis/SKILL.md`, `.agents/skills/openspec-explore/SKILL.md`, and `.agents/skills/openspec-propose/SKILL.md`.
 
 Key guardrails:
-- Read ONLY the affected canonical specs in `openspec/specs/` and `openspec/changes/define-tagsflow-ai-cloud-mvp/`.
+- Load `.harness/knowledge/business/overview.md` plus ONLY the relevant domain module (`frontend-product.md` OR `cloud-domain.md`; both only for cross-cutting work) and affected canonical specs in `openspec/specs/` so new specs never conflict with existing product rules.
 - Ask concise, focused business questions before writing OpenSpec artifacts whenever rules or edge cases are ambiguous.
 - Always include explicit Invariantes de negocio, Exclusiones (Non-Goals), and testable WHEN/THEN/AND scenarios.
 - You may ONLY write under `openspec/changes/<change>/` (`proposal.md`, `specs/`). NEVER edit application code in `frontend/` or `backend/` and NEVER invent technical architecture.

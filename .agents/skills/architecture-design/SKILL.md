@@ -10,14 +10,15 @@ description: >-
 
 Design the simplest robust architecture that fits TagsFlow AI's real scale and constraints, and explain every decision clearly so the human owner learns the trade-offs.
 
-## Step 1: Load Only the Matching Stack Context
+## Step 1: Load Only the Matching Stack Knowledge & Context
 
-Determine `component` from the Orchestrator brief:
-- **`frontend`:** Read `frontend/AGENTS.md` and [references/frontend-architecture.md](./references/frontend-architecture.md). Do NOT load backend references.
-- **`backend`:** Read `backend/AGENTS.md` and [references/backend-architecture.md](./references/backend-architecture.md). Do NOT load frontend references.
-- **`shared-contract` / full-stack:** Read both `frontend/AGENTS.md` and `backend/AGENTS.md` plus both references, anchoring on the OpenAPI 3.1 contract boundary.
+Determine `component` from the Orchestrator brief and load progressively:
+- **Always:** `.harness/knowledge/architecture/overview.md`, `.harness/engineering-standards.md`, `proposal.md`, and `specs/` of the active OpenSpec change.
+- **`frontend`:** Read `frontend/AGENTS.md`, `.harness/knowledge/architecture/frontend.md`, and [references/frontend-architecture.md](./references/frontend-architecture.md). Do NOT load backend references.
+- **`backend`:** Read `backend/AGENTS.md`, `.harness/knowledge/architecture/backend.md`, and [references/backend-architecture.md](./references/backend-architecture.md). Do NOT load frontend references.
+- **`shared-contract` / full-stack:** Read both `frontend` and `backend` knowledge/references, anchoring on the OpenAPI 3.1 contract boundary.
 
-Also read `.harness/knowledge/architecture.md` (TagsFlow AI's living architectural knowledge base: patterns used, tech radar, security baseline, what to avoid, and long-term evolution triggers), `.harness/engineering-standards.md`, `proposal.md`, and `specs/` of the active OpenSpec change. Apply SOLID/DIP, pragmatic design patterns only when justified by real complexity, zero duplicate libraries, and right-sized scalability and observability. Keep `.harness/knowledge/architecture.md` concisely updated whenever a major architectural decision is approved.
+Apply SOLID/DIP, pragmatic design patterns only when justified by real complexity, zero duplicate libraries, and right-sized scalability and observability. Keep the matching module in `.harness/knowledge/architecture/` concisely updated whenever a major architectural decision is approved.
 
 ## Step 2: Check for Missing Questions
 
