@@ -7,4 +7,4 @@
 
 ## 2. Verification
 
-- [ ] 2.1 Verify the selected integrations, strict validation, and preservation of application code and existing task progress.
+- [x] 2.1 Verify the generated integration targets, strict validation, and preservation of application code and existing task progress.
