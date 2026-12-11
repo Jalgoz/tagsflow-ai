@@ -5,6 +5,7 @@
 ## Component instructions & contract ownership
 
 - Follow [frontend/AGENTS.md](frontend/AGENTS.md) for frontend development and [backend/AGENTS.md](backend/AGENTS.md) for backend development.
+- Follow [.harness/engineering-standards.md](.harness/engineering-standards.md) for universal engineering craft, [.harness/context-map.md](.harness/context-map.md) for progressive context loading, and [docs/ai-workflow.md](docs/ai-workflow.md) for orchestrated multi-agent workflows.
 - Use the root OpenSpec workspace (`openspec/`). Read the relevant canonical specs and active changes before editing. Propose and review one focused OpenSpec change before implementing significant work.
 - Ownership hierarchy: the root Cloud MVP specification owns product behavior; `backend/` owns technical architecture, the canonical OpenAPI contract, data, and security; `frontend/` consumes the API snapshot and owns UI behavior.
 

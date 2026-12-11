@@ -267,23 +267,29 @@ const checkHooksJson = () => {
   }
 };
 
-const checkOptionalPhase5Artifacts = () => {
-  if (exists('.harness/learnings')) {
-    for (const ledger of ['frontend.md', 'backend.md', 'security.md', 'testing.md', 'orchestration.md']) {
-      if (!exists(`.harness/learnings/${ledger}`)) {
-        fail(`Missing learning ledger: .harness/learnings/${ledger}`);
-      }
+const checkPhase5Artifacts = () => {
+  for (const ledger of ['frontend.md', 'backend.md', 'security.md', 'testing.md', 'orchestration.md', 'proposals/README.md']) {
+    if (!exists(`.harness/learnings/${ledger}`)) {
+      fail(`Missing learning artifact: .harness/learnings/${ledger}`);
     }
-  } else {
-    warn('.harness/learnings/ not initialized yet (expected in Phase 5)');
   }
 
-  if (exists('.harness/evals')) {
-    if (!exists('.harness/evals/process-rubric.md')) {
-      fail('Missing .harness/evals/process-rubric.md');
+  for (const evalFile of ['process-rubric.md', 'agent-evals/README.md']) {
+    if (!exists(`.harness/evals/${evalFile}`)) {
+      fail(`Missing eval artifact: .harness/evals/${evalFile}`);
     }
-  } else {
-    warn('.harness/evals/ not initialized yet (expected in Phase 5)');
+  }
+
+  const evalsDir = path.join(REPO_ROOT, '.harness', 'evals', 'agent-evals');
+  if (fs.existsSync(evalsDir)) {
+    const evalCases = fs.readdirSync(evalsDir).filter((f) => /^eval-\d+.*\.md$/.test(f));
+    if (evalCases.length === 0) {
+      fail('No reproducible agent eval cases (eval-*.md) found in .harness/evals/agent-evals/');
+    }
+  }
+
+  if (!exists('docs/ai-workflow.md')) {
+    fail('Missing harness documentation: docs/ai-workflow.md');
   }
 };
 
@@ -295,7 +301,7 @@ const main = () => {
   checkCanonicalAgents(discoveredSkills);
   checkCodexConfigAndSubagents();
   checkHooksJson();
-  checkOptionalPhase5Artifacts();
+  checkPhase5Artifacts();
 
   for (const w of warnings) {
     console.warn(`[validate-harness] WARN: ${w}`);
