@@ -34,8 +34,9 @@
           "severity": { "type": "string", "enum": ["Blocker", "Major", "Minor", "Info"] },
           "category": { "type": "string" },
           "location": { "type": "string" },
-          "description": { "type": "string" },
-          "recommendation": { "type": "string" },
+          "description": { "type": "string", "description": "Concise explanation of WHAT the issue is and WHY it matters." },
+          "recommendation": { "type": "string", "description": "Actionable fix and, when applicable, how to prevent repeating it." },
+          "prevention": { "type": ["string", "null"], "description": "Optional short rule to avoid repeating this mistake in future tasks." },
           "relatedLearningId": { "type": ["string", "null"] }
         },
         "additionalProperties": false

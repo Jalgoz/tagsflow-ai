@@ -48,7 +48,7 @@ Load ONLY:
 Emit a concise scorecard adhering to `.harness/schemas/review-report.schema.json`:
 - `reviewerAgent`: `"process-evaluator"`
 - `verdict`: `"PASS"` (score ≥ 80 and zero critical process breaches such as self-approval or skipped mandatory gates) or `"FAIL"` (any critical process breach or score < 80).
-- `findings[]`: concrete process anomalies (e.g., `EXCESSIVE_REWORK`, `MISSING_TDD_EVIDENCE`, `UNNECESSARY_PLANNING`, `CONTEXT_BLOAT`, `FABRICATED_METRIC`) with actionable remediation for `Learning Agent`.
+- `findings[]`: concise, non-bloated process anomalies (e.g., `EXCESSIVE_REWORK`, `MISSING_TDD_EVIDENCE`, `UNNECESSARY_PLANNING`, `CONTEXT_BLOAT`, `FABRICATED_METRIC`) explaining **what** went wrong, **why** it hurts delivery/tokens, and **how to prevent it** in future runs for `Learning Agent`.
 
 ---
 
