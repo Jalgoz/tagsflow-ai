@@ -39,6 +39,7 @@ TagsFlow AI is a monorepo. The frontend uses Ports and Adapters so its local rep
 | `openspec/` | Shared configuration, product contract, active changes, and archives |
 | `docs/` | Repository migration and deployment notes |
 | `.github/workflows/` | Frontend CI, backend CI, and standalone Pages deployment |
+| `AGENTS.md` | Root and component-level governance instructions (`frontend/AGENTS.md`, `backend/AGENTS.md`) |
 
 ### Tech Stack
 - Frontend framework and build use React 19.2.6, TypeScript 6.0.3, and Vite 8.0.13, as pinned in the lockfile.
@@ -49,6 +50,8 @@ TagsFlow AI is a monorepo. The frontend uses Ports and Adapters so its local rep
 - Styling uses Tailwind CSS 4.3.0.
 - **Forms & Validation**: React Hook Form + Zod
 - **Drag & Drop**: dnd-kit
+- **Charts & Visualization**: Recharts
+- **Testing**: Vitest + React Testing Library
 
 ### Layers
 1. **Presentation Layer**: UI components, pages, forms, and Kanban boards.
@@ -63,6 +66,7 @@ The planned backend uses Java 17, Maven Wrapper, a Spring Boot modular monolith,
 ### Prerequisites
 - Node.js 22.22.1 and npm match CI.
 - OpenSpec CLI 1.3.1 for specification validation.
+- Java 17 and Docker (required for upcoming Phase 2+ backend work: Maven Wrapper builds, local PostgreSQL 18.x / Keycloak via Docker Compose, and PostgreSQL Testcontainers).
 
 ### Installation
 
@@ -87,7 +91,7 @@ The planned backend uses Java 17, Maven Wrapper, a Spring Boot modular monolith,
 
 Run `npm run lint`, `npm run test`, and `npm run build` from `frontend/`. Run `openspec validate --all --strict` from the repository root. Backend CI currently validates the specifications and will run Maven Wrapper verification once `backend/pom.xml` exists.
 
-## Branches and deployment
+## 🌿 Branches and deployment
 
 - `main` is the full-stack development line. Frontend and backend CI run independently according to file paths.
 - `standalone` keeps the frontend at the branch root. Its GitHub Actions deployment publishes the [standalone demo](https://jalgoz.github.io/tagsflow-ai/). Run npm commands from the root when working on that branch.

@@ -55,23 +55,21 @@ The product contract is maintained in the root OpenSpec workspace, specifically 
 
 Before production implementation:
 
-1. Read the Cloud product contract in `Jalgoz/tagsflow-ai` and the relevant existing specifications.
+1. Read the Cloud product contract in the root OpenSpec workspace (`openspec/changes/define-tagsflow-ai-cloud-mvp` and relevant canonical specs in `openspec/specs/`).
 2. Create or update one focused OpenSpec change in the root OpenSpec workspace.
 3. Review proposal, design, specifications, and tasks.
 4. Implement only after the focused change is approved.
 
 Keep the product-contract hierarchy explicit:
 
-1. Cloud MVP product contract in `tagsflow-ai` defines what is built.
+1. Cloud MVP product contract in root OpenSpec defines what is built.
 2. Backend technical definition in the root OpenSpec workspace derives from it.
-3. Canonical OpenAPI defines the HTTP boundary.
+3. Canonical OpenAPI under `backend/` defines the HTTP boundary.
 4. Focused OpenSpec changes define implementation units.
 5. Code and tests demonstrate implementation.
 
 ## Git workflow
 
-- Keep `main` stable and runnable.
-- Use a focused branch per cohesive change, prefixed with `codex/` unless the user requests a different name.
-- Use Conventional Commits and do not mix unrelated changes.
-- Review the diff and run relevant validation before committing.
+- Follow the unified Git and branch rules in root [AGENTS.md](../AGENTS.md): keep `main` stable, use focused branches (`feat/`, `fix/`, `refactor/`, `docs/`, `chore/`), and use Conventional Commits without mixing unrelated changes.
+- Review the diff and run `openspec validate --all --strict` from the repository root plus `bash ./mvnw --batch-mode verify` from `backend/` (once `pom.xml` exists) before committing.
 - Never commit `.env` files, user data, backups, API keys, database dumps, or generated build output.
