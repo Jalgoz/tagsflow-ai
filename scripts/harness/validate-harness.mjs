@@ -104,6 +104,7 @@ const checkRetiredDirs = () => {
 };
 
 const REQUIRED_KNOWLEDGE_FILES = [
+  '.harness/README.md',
   '.harness/knowledge/README.md',
   '.harness/knowledge/architecture/overview.md',
   '.harness/knowledge/architecture/frontend.md',
@@ -225,9 +226,21 @@ const checkCodexConfigAndSubagents = () => {
     fail('Missing .codex/config.toml');
   } else {
     const cfg = readUtf8('.codex/config.toml');
-    if (!/^model\s*=\s*"[^"]+"/m.test(cfg)) fail('.codex/config.toml missing model');
-    if (!/^model_reasoning_effort\s*=\s*"(low|medium|high|xhigh|max)"/m.test(cfg)) {
-      fail('.codex/config.toml missing valid model_reasoning_effort');
+    const cfgModel = cfg.match(/^model\s*=\s*"([^"]+)"/m)?.[1];
+    const cfgEffort = cfg.match(/^model_reasoning_effort\s*=\s*"(low|medium|high|xhigh|max)"/m)?.[1];
+    if (!cfgModel) fail('.codex/config.toml missing model');
+    if (!cfgEffort) fail('.codex/config.toml missing valid model_reasoning_effort');
+
+    if (exists('.harness/agents/orchestrator.md')) {
+      const fm = extractFrontmatter(readUtf8('.harness/agents/orchestrator.md')) || '';
+      const orcModel = fm.match(/codex_model:\s*([a-zA-Z0-9._-]+)/)?.[1];
+      const orcEffort = fm.match(/codex_reasoning_effort:\s*([a-zA-Z0-9._-]+)/)?.[1];
+      if (orcModel && cfgModel && orcModel !== cfgModel) {
+        fail(`.codex/config.toml model '${cfgModel}' disagrees with .harness/agents/orchestrator.md codex_model '${orcModel}'`);
+      }
+      if (orcEffort && cfgEffort && orcEffort !== cfgEffort) {
+        fail(`.codex/config.toml model_reasoning_effort '${cfgEffort}' disagrees with .harness/agents/orchestrator.md codex_reasoning_effort '${orcEffort}'`);
+      }
     }
   }
 
