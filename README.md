@@ -37,9 +37,10 @@ TagsFlow AI is a monorepo. The frontend uses Ports and Adapters so its local rep
 | `frontend/` | React app, assets, tests, and npm build |
 | `backend/` | Backend instructions and future Java project |
 | `openspec/` | Shared configuration, product contract, active changes, and archives |
-| `docs/` | Repository migration and deployment notes |
-| `.github/workflows/` | Frontend CI, backend CI, and standalone Pages deployment |
+| `docs/` | Repository migration, deployment notes, and [Agentic Engineering Harness guide](docs/ai-workflow.md) |
+| `.github/workflows/` | Frontend CI, backend CI, harness CI, and standalone Pages deployment |
 | `AGENTS.md` | Root and component-level governance instructions (`frontend/AGENTS.md`, `backend/AGENTS.md`) |
+| `.agents/` & `.harness/` | Shared skills, 11-agent harness contracts, engineering standards, knowledge, learnings, and evals ([quick reference](.harness/README.md)) |
 
 ### Tech Stack
 - Frontend framework and build use React 19.2.6, TypeScript 6.0.3, and Vite 8.0.13, as pinned in the lockfile.

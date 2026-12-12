@@ -28,6 +28,7 @@
     "taskType": {
       "type": "string",
       "enum": [
+        "question-and-investigation",
         "new-feature",
         "approved-openspec-task",
         "bugfix",
