@@ -2,6 +2,13 @@
 
 `Jalgoz/tagsflow-ai` is the primary monorepo. On `main`, the frontend currently runs with browser-local storage and a user-provided Groq key while transitioning toward the Cloud MVP; the backend foundation is specified in OpenSpec and awaits implementation in `backend/`.
 
+## Agentic Engineering Harness (Default Always-On Mode)
+
+Both **Antigravity** and **Codex** operate automatically in **Orchestrator** mode (`.harness/agents/orchestrator.md`) following `.agents/skills/dev-workflow/SKILL.md` — no explicit invocation required:
+- **Codebase / DB / flow Q&A (read-only):** Delegate directly to `Codebase Investigator` (`.harness/agents/codebase-investigator.md` / `.codex/agents/codebase-investigator.toml`) without triggering planning or implementation pipelines.
+- **Non-trivial specs, architecture, or code changes:** Emit the 5-line **Routing Card**, enforce the **Context Firewall** (`.harness/context-map.md`), skip `Business Analyst` and `Architect` for already-approved OpenSpec changes (e.g., `establish-backend-foundation`), and delegate to real isolated subagents (`.codex/agents/*.toml` in Codex; `define_subagent`/`invoke_subagent` from `.harness/agents/*.md` in Antigravity).
+- **Zero self-approval:** Never declare code work complete without independent `Code Reviewer` + `QA Tester` (+ `Security Reviewer` when security-relevant) and passing `node scripts/harness/check-gates.mjs`.
+
 ## Component instructions & contract ownership
 
 - Follow [frontend/AGENTS.md](frontend/AGENTS.md) for frontend development and [backend/AGENTS.md](backend/AGENTS.md) for backend development.

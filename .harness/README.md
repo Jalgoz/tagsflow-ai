@@ -137,4 +137,4 @@ node scripts/harness/run-trimmed.mjs --cwd frontend --name fe-test -- npm run te
 2. **Docker Desktop apagado:** Testcontainers PostgreSQL y Docker Compose fallarán en Fase 2 hasta abrir Docker Desktop.
 3. **`frontend/node_modules` sin instalar:** al tocar `frontend/` o correr `check-gates.mjs --all`, el gate fallará rápido pidiendo `npm ci` dentro de `frontend/`.
 4. **Hook estricto con `.env`:** cualquier comando de terminal que contenga literalmente `.env` (salvo `.env.example`) será bloqueado por `hook-guard.mjs` a propósito.
-5. **Invocación en Antigravity:** las skills y hooks se cargan automáticamente, pero para correr el pipeline multi-agente completo en una conversación nueva conviene indicar explícitamente *"Actúa como `Orchestrator` siguiendo `.harness/agents/orchestrator.md`..."*.
+5. **Activación automática en Antigravity y Codex:** la directiva siempre activa en el `AGENTS.md` raíz hace que tanto Antigravity como Codex arranquen automáticamente en modo `Orchestrator` (enviando preguntas de código a `Codebase Investigator` y tareas de cambio al pipeline con subagentes reales) sin que tengas que recordárselo en cada chat.
