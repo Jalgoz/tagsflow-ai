@@ -2,12 +2,12 @@
 
 `Jalgoz/tagsflow-ai` is the primary monorepo. On `main`, the frontend currently runs with browser-local storage and a user-provided Groq key while transitioning toward the Cloud MVP; the backend foundation is specified in OpenSpec and awaits implementation in `backend/`.
 
-## Agentic Engineering Harness (Default Always-On Mode)
+## Agentic Engineering Harness (On-Demand Activation)
 
-Both **Antigravity** and **Codex** operate automatically in **Orchestrator** mode (`.harness/agents/orchestrator.md`) following `.agents/skills/dev-workflow/SKILL.md` — no explicit invocation required:
-- **Codebase / DB / flow Q&A (read-only):** Delegate directly to `Codebase Investigator` (`.harness/agents/codebase-investigator.md` / `.codex/agents/codebase-investigator.toml`) without triggering planning or implementation pipelines.
-- **Non-trivial specs, architecture, or code changes:** Emit the 5-line **Routing Card**, enforce the **Context Firewall** (`.harness/context-map.md`), skip `Business Analyst` and `Architect` for already-approved OpenSpec changes (e.g., `establish-backend-foundation`), and delegate to real isolated subagents (`.codex/agents/*.toml` in Codex; `define_subagent`/`invoke_subagent` from `.harness/agents/*.md` in Antigravity).
-- **Zero self-approval:** Never declare code work complete without independent `Code Reviewer` + `QA Tester` (+ `Security Reviewer` when security-relevant) and passing `node scripts/harness/check-gates.mjs`.
+This repository includes an 11-agent harness shared by **Antigravity** and **Codex** (`.harness/agents/*.md`, `.codex/agents/*.toml`, `.agents/skills/`). Do **not** force the full Orchestrator pipeline on casual questions, but automatically recognize and load the exact role whenever invoked by name (no need for the user to paste file paths or directives):
+- **Calling `Orchestrator` / `orquestador`:** Automatically follow `.harness/agents/orchestrator.md` and `.agents/skills/dev-workflow/SKILL.md` (5-line Routing Card, Context Firewall, skip `Business Analyst`/`Architect` on already-approved OpenSpec changes such as `establish-backend-foundation`, delegate to real isolated subagents, enforce independent reviews + `node scripts/harness/check-gates.mjs`, zero self-approval).
+- **Calling any specialist directly** (e.g., `Codebase Investigator` / `investigador`, `Business Analyst`, `Architect` / `arquitecto`, `QA Planner`, `Implementation`, `Code Reviewer`, `QA Tester`, `Security Reviewer`, `Process Evaluator`, `Learning Agent`): Automatically load its canonical contract from `.harness/agents/<agent>.md` (and spawn `.codex/agents/<agent>.toml` in Codex when delegating) and respect its read-only/write boundaries and `.harness/context-map.md`.
+- **Unaddressed code/DB questions:** Answer cleanly in read-only mode (delegating to `Codebase Investigator` when broad codebase/flow tracing is helpful) without triggering planning or implementation pipelines.
 
 ## Component instructions & contract ownership
 
