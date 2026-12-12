@@ -4,24 +4,28 @@ Guía práctica en español para saber **cómo llamar a cada agente**, **dónde 
 
 ---
 
-## 1. Cómo llamar a los agentes (Sin `@`, sin `/`, sin copiar rutas)
+## 1. Cómo usar el Harness (100% Opcional — con autocompletado `@` y `/` / `$`)
 
-Gracias a la regla en [AGENTS.md](../AGENTS.md) (leída automáticamente por **Antigravity** y **Codex**):
-- **NO** tienes que escribir `@orquestador` ni `/orquestador` (en Antigravity `@` es solo para adjuntar archivos/carpetas y `/` es para comandos integrados).
-- **NO** tienes que escribir *"sigue el archivo `.harness/agents/...`"*.
-- **NO** se dispara el pipeline pesado en cada mensaje normal: solo se activa cuando tú llamas al **Orquestador** o a un **especialista directo**.
+**Regla de oro (cero ataduras y cero gasto innecesario de tokens):**
+- Si escribes una **pregunta rápida o normal** sin mencionar ningún agente ni skill (ej. *"¿qué versión de Node usamos?"*, *"explica este error"*): **NO se dispara el Orchestrator ni `Codebase Investigator` ni ningún workflow**. El asistente responde directo y rápido en 1 turno.
+- El harness se activa **solo cuando TÚ lo llamas explícitamente**, aprovechando el autocompletado nativo:
 
-### ¿Cómo escribir el prompt? (En lenguaje natural)
+### A. Llamar a un Agente → escribe `@` (autocompleta `.harness/agents/*.md`)
+En **Antigravity** (y como mención de archivo en **Codex**), al escribir **`@`** se abre el menú desplegable y puedes ver/autocompletar todos los agentes que existen:
 
-| Qué quieres hacer | Cómo lo pides (Antigravity o Codex) | Se puede llamar solo? |
+| Qué quieres hacer | Cómo lo llamas (con autocompletado) | Qué pasa |
 | --- | --- | --- |
-| **Ejecutar una tarea completa end-to-end** (ruteo, subagentes, TDD, reviews, QA, learnings) | `"Orquestador: ejecuta las tareas 1.1 a 1.4 de establish-backend-foundation"` | Sí — coordina a los demás subagentes |
-| **Preguntar qué hace un método, cómo funciona un flujo o revisar la DB** | `"Investigador: ¿cómo funciona el flujo para eliminar un miembro?"` o `"Codebase Investigator: revisa cómo está la tabla X en la DB"` | **Sí (directo, solo lectura)** |
-| **Consultar o diseñar arquitectura** | `"Arquitecto: quiero diseñar cómo manejar invitaciones, qué recomiendas y por qué?"` | **Sí (directo)** |
-| **Clarificar lógica de negocio / crear propuesta OpenSpec** | `"Business Analyst: quiero agregar filtros por fecha en proyectos, hazme preguntas y armemos el spec"` | **Sí (directo)** |
-| **Pedir solo un Code Review o auditoría de seguridad sobre tu diff** | `"Code Reviewer: revisa mi git diff actual"` · `"Security Reviewer: audita los cambios de autenticación"` | **Sí (directo, solo lectura)** |
-| **Pedir solo plan de pruebas o correr QA** | `"QA Planner: arma el plan de pruebas para la tarea 1.4"` · `"QA Tester: corre los gates y dime cómo probarlo manualmente"` | **Sí (directo)** |
-| **En Codex (opcional, nombres exactos `.toml`)** | También puedes mencionar el nombre del subagente TOML: `"Lanza architect..."`, `"Lanza codebase_investigator..."`, `"Lanza code_reviewer y security_reviewer..."` | Sí |
+| **Flujo completo multi-agente** (ruteo, subagentes, TDD, reviews, QA, learnings) | `@orchestrator.md ejecuta las tareas 1.1 a 1.4 de establish-backend-foundation` | Activa el `Orchestrator` completo (Routing Card + subagentes reales + gates). |
+| **Solo diseñar / consultar arquitectura** | `@architect.md ayúdame a diseñar cómo manejar invitaciones` | Carga **solo** `Architect` + su knowledge de arquitectura (sin lanzar otros agentes). |
+| **Solo investigar un flujo complejo o consultar la DB local (`SELECT`)** | `@codebase-investigator.md traza el flujo completo de borrado de miembros` | Carga **solo** `Codebase Investigator` en solo lectura (no edita nada). |
+| **Solo definir negocio / crear OpenSpec** | `@business-analyst.md quiero agregar filtros por fecha en proyectos` | Carga **solo** `Business Analyst` + knowledge de negocio. |
+| **Solo auditar tu diff actual** | `@code-reviewer.md revisa mi diff` · `@security-reviewer.md audita mi diff` | Corre **solo** ese revisor en modo solo lectura. |
+| **En Codex CLI (subagentes `.toml`)** | También puedes usar `/subagents` o mencionar el subagente por nombre (`architect`, `codebase_investigator`, `code_reviewer`, `security_reviewer`) | Codex lanza el `.codex/agents/<agente>.toml` con su modelo y sandbox exactos. |
+
+### B. Llamar a una Skill independiente → escribe `/` (Antigravity) o `$` / `/` (Codex)
+Todas las **19 skills** de `.agents/skills/` se autocompletan directamente y puedes usarlas **sueltas, sin activar al `Orchestrator`**:
+- **Antigravity:** escribe `/` y selecciona, por ejemplo: `/code-and-arch-review`, `/security-review`, `/architecture-design`, `/tdd-implementation`, `/qa-planning`, `/spec-validation`, `/openspec-propose`, `/openspec-apply-change`.
+- **Codex CLI:** escribe `$` o `/` (ej. `$code-and-arch-review`, `$security-review`, `$dev-workflow`).
 
 ---
 

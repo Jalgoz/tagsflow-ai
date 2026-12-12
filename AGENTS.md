@@ -2,12 +2,14 @@
 
 `Jalgoz/tagsflow-ai` is the primary monorepo. On `main`, the frontend currently runs with browser-local storage and a user-provided Groq key while transitioning toward the Cloud MVP; the backend foundation is specified in OpenSpec and awaits implementation in `backend/`.
 
-## Agentic Engineering Harness (On-Demand Activation)
+## Agentic Engineering Harness (Strict Opt-In — Never Forced)
 
-This repository includes an 11-agent harness shared by **Antigravity** and **Codex** (`.harness/agents/*.md`, `.codex/agents/*.toml`, `.agents/skills/`). Do **not** force the full Orchestrator pipeline on casual questions, but automatically recognize and load the exact role whenever invoked by name (no need for the user to paste file paths or directives):
-- **Calling `Orchestrator` / `orquestador`:** Automatically follow `.harness/agents/orchestrator.md` and `.agents/skills/dev-workflow/SKILL.md` (5-line Routing Card, Context Firewall, skip `Business Analyst`/`Architect` on already-approved OpenSpec changes such as `establish-backend-foundation`, delegate to real isolated subagents, enforce independent reviews + `node scripts/harness/check-gates.mjs`, zero self-approval).
-- **Calling any specialist directly** (e.g., `Codebase Investigator` / `investigador`, `Business Analyst`, `Architect` / `arquitecto`, `QA Planner`, `Implementation`, `Code Reviewer`, `QA Tester`, `Security Reviewer`, `Process Evaluator`, `Learning Agent`): Automatically load its canonical contract from `.harness/agents/<agent>.md` (and spawn `.codex/agents/<agent>.toml` in Codex when delegating) and respect its read-only/write boundaries and `.harness/context-map.md`.
-- **Unaddressed code/DB questions:** Answer cleanly in read-only mode (delegating to `Codebase Investigator` when broad codebase/flow tracing is helpful) without triggering planning or implementation pipelines.
+This repository includes an optional 11-agent harness shared by **Antigravity** and **Codex** (`.harness/agents/*.md`, `.codex/agents/*.toml`, `.agents/skills/`). **Never trigger the Orchestrator pipeline, subagents, or heavy workflows automatically on normal messages or quick questions** (e.g., *"what Node version do we use?"*) — answer fast and directly in one turn with zero extra token overhead.
+
+Activate the harness **only** when the user explicitly invokes it:
+- **Calling an agent** via `@` file mention (autocompletes `.harness/agents/<agent>.md`, e.g., `@orchestrator`, `@architect`, `@codebase-investigator`, `@code-reviewer`), by explicit role name, or via Codex subagent (`.codex/agents/*.toml`): load that agent's contract and follow its exact boundaries, model tier, and `.harness/context-map.md`.
+- **Calling `Orchestrator` (`@orchestrator`):** run `.harness/agents/orchestrator.md` + `.agents/skills/dev-workflow/SKILL.md` (5-line Routing Card, Context Firewall, skip `Business Analyst`/`Architect` on approved OpenSpec changes like `establish-backend-foundation`, real isolated subagents, independent reviews + `node scripts/harness/check-gates.mjs`, zero self-approval).
+- **Calling a standalone skill** via `/` (Antigravity) or `$`/`/` (Codex) — autocompletes all skills in `.agents/skills/` (e.g., `/code-and-arch-review`, `/security-review`, `/architecture-design`): run **only** that skill without starting the full Orchestrator pipeline.
 
 ## Component instructions & contract ownership
 
