@@ -26,17 +26,26 @@ export const FORBIDDEN_FILE_PATTERNS = [
   { name: 'Exported local backup file', regex: /(^|\/).*tagsflow.*backup.*\.json$/i },
 ];
 
+const PRIVATE_KEY_BEGIN = /-----BEGIN ((?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY)-----/g;
+const PRIVATE_KEY_BLOCK = new RegExp(`${PRIVATE_KEY_BEGIN.source}[\\s\\S]*?(?:-----END \\1-----|$)`, 'g');
+const RAW_HTTP_CREDENTIAL = /(?<![\w-])((?:authorization|proxy-authorization|cookie|set-cookie)[ \t]*:[ \t]*)[^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*/gi;
+const QUOTED_HTTP_CREDENTIAL = /(?<header>(?<keyQuote>["'])(?:authorization|proxy-authorization|cookie|set-cookie)\k<keyQuote>[ \t]*:[ \t]*)(?<valueQuote>["'])(?:\\[^\r\n]|(?!\k<valueQuote>)[^\\\r\n])*(?:\k<valueQuote>|(?=\r?$))/gim;
+
 export const SECRET_CONTENT_PATTERNS = [
   { name: 'Groq API key', regex: /\bgsk_[A-Za-z0-9]{20,}\b/g },
   { name: 'OpenAI API key', regex: /\bsk-(?:proj-)?[A-Za-z0-9_-]{24,}\b/g },
   { name: 'GitHub PAT', regex: /\b(?:gh[pousr]_[A-Za-z0-9]{24,}|github_pat_[A-Za-z0-9_]{24,})\b/g },
   { name: 'AWS Access Key ID', regex: /\bAKIA[0-9A-Z]{16}\b/g },
-  { name: 'Private key material', regex: /-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----/g },
+  { name: 'Private key material', regex: PRIVATE_KEY_BEGIN },
 ];
 
 export const redactSecrets = (text) => {
   if (typeof text !== 'string' || !text) return text;
-  let output = text;
+  // Redact complete values before matching individual token patterns or key markers.
+  let output = text
+    .replace(PRIVATE_KEY_BLOCK, '[REDACTED:Private key material]')
+    .replace(QUOTED_HTTP_CREDENTIAL, '$<header>$<valueQuote>[REDACTED:HTTP credential]$<valueQuote>')
+    .replace(RAW_HTTP_CREDENTIAL, '$1[REDACTED:HTTP credential]');
   for (const rule of SECRET_CONTENT_PATTERNS) {
     output = output.replace(rule.regex, `[REDACTED:${rule.name}]`);
   }

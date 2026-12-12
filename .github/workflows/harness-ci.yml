@@ -44,3 +44,5 @@ jobs:
         run: node scripts/harness/validate-harness.mjs
       - name: Scan for committed secrets and forbidden files
         run: node scripts/harness/check-secrets.mjs
+      - name: Test harness regressions
+        run: node --test scripts/harness/harness-regressions.test.mjs

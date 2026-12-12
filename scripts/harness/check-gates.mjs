@@ -43,27 +43,29 @@ const resolveBaseRef = () => {
 };
 
 const getChangedFiles = () => {
-  const files = new Set();
   const baseRef = resolveBaseRef();
+  if (!baseRef) return null;
+
+  const files = new Set();
   const commands = [
-    ...(baseRef ? [['diff', '--name-only', `${baseRef}...HEAD`]] : []),
-    ['diff', '--name-only'],
-    ['diff', '--name-only', '--cached'],
-    ['ls-files', '--others', '--exclude-standard'],
+    ['diff', '--name-only', '-z', `${baseRef}...HEAD`],
+    ['diff', '--name-only', '-z'],
+    ['diff', '--name-only', '-z', '--cached'],
+    ['ls-files', '-z', '--others', '--exclude-standard'],
   ];
 
   for (const args of commands) {
     try {
       const out = execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      for (const line of out.split(/\r?\n/)) {
-        const trimmed = line.trim();
-        if (trimmed) files.add(trimmed);
+      for (const file of out.split('\0')) {
+        if (file) files.add(file);
       }
     } catch {
-      // Ignore individual git diff failure
+      // A partial path list cannot safely determine which gates to skip.
+      return null;
     }
   }
-  return { files: [...files], baseRefResolved: Boolean(baseRef) };
+  return [...files];
 };
 
 const runStep = (name, args, { cwd = REPO_ROOT, trimmed = false, runId = 'gates' } = {}) => {
@@ -104,13 +106,11 @@ const runStep = (name, args, { cwd = REPO_ROOT, trimmed = false, runId = 'gates'
 
 const main = () => {
   const { runAll: requestedAll, runId } = parseArgs(process.argv.slice(2));
-  const { files: changed, baseRefResolved } = requestedAll
-    ? { files: [], baseRefResolved: true }
-    : getChangedFiles();
-
-  const runAll = requestedAll || !baseRefResolved;
-  if (!requestedAll && !baseRefResolved) {
-    console.warn('[check-gates] WARN: neither main nor origin/main ref resolved; running all gates.');
+  const discoveredFiles = requestedAll ? [] : getChangedFiles();
+  const runAll = requestedAll || discoveredFiles === null;
+  const changed = discoveredFiles ?? [];
+  if (discoveredFiles === null) {
+    console.warn('[check-gates] WARN: could not determine changed files from Git; running all gates.');
   }
 
   const touchedFrontend = runAll || changed.some((f) => f.startsWith('frontend/') && f !== 'frontend/AGENTS.md');
