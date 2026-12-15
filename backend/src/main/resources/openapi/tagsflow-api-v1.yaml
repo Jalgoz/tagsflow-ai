@@ -218,6 +218,11 @@ components:
       headers:
         X-Correlation-Id:
           $ref: "#/components/headers/X-Correlation-Id"
+        Allow:
+          description: Comma-separated list of HTTP methods supported by the target resource (RFC 9110).
+          required: false
+          schema:
+            type: string
       content:
         application/problem+json:
           schema:

@@ -1,11 +1,16 @@
 package com.tagsflow.backend;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import com.tagsflow.backend.configuration.error.GlobalProblemDetailsExceptionHandler;
 import com.tagsflow.backend.configuration.error.ProblemDetailFactory;
 import com.tagsflow.backend.shared.diagnostics.CorrelationContext;
 import com.tagsflow.backend.shared.diagnostics.SensitiveDataRedactor;
 import com.tagsflow.backend.shared.error.ApiErrorCode;
 import com.tagsflow.backend.shared.error.FieldViolation;
 import com.tagsflow.backend.shared.error.TagsflowException;
+import org.slf4j.LoggerFactory;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
@@ -96,6 +101,22 @@ class ProblemDetailsErrorContractTest {
         JsonNode body = assertProblemEnvelope(result, ApiErrorCode.VALIDATION_ERROR, FIXTURE_BASE + "/validate-param");
         assertThat(body.has("fieldErrors")).isTrue();
         assertThat(body.get("fieldErrors").size()).isGreaterThanOrEqualTo(1);
+    }
+
+    @Test
+    void preservesNestedFieldPathInHandlerMethodValidationErrors() throws Exception {
+        MvcResult result = mockMvc.perform(post(FIXTURE_BASE + "/validate-batch")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("[{\"name\":\"\",\"apiKey\":\"ok\"}]"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andReturn();
+
+        JsonNode body = assertProblemEnvelope(result, ApiErrorCode.VALIDATION_ERROR, FIXTURE_BASE + "/validate-batch");
+        assertThat(body.has("fieldErrors")).isTrue();
+        assertThat(body.get("fieldErrors").size()).isGreaterThanOrEqualTo(1);
+        assertThat(body.get("fieldErrors").get(0).get("field").asString()).isEqualTo("name");
+        assertThat(body.get("fieldErrors").get(0).get("field").asString()).isNotEqualTo("items");
     }
 
     @Test
@@ -348,6 +369,35 @@ class ProblemDetailsErrorContractTest {
             .doesNotContain("eyJhbGciOi.eyJzdWIiOi.sig12345");
     }
 
+    @Test
+    void logsCauseTypeWithoutLeakingCauseSecretOn5xxTagsflowException() throws Exception {
+        Logger handlerLogger = (Logger) LoggerFactory.getLogger(GlobalProblemDetailsExceptionHandler.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        handlerLogger.addAppender(appender);
+        try {
+            MvcResult result = mockMvc.perform(get(FIXTURE_BASE + "/upstream-error-with-cause"))
+                .andExpect(status().isBadGateway())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andReturn();
+
+            assertProblemEnvelope(result, ApiErrorCode.UPSTREAM_SERVICE_ERROR, FIXTURE_BASE + "/upstream-error-with-cause");
+            assertThat(result.getResponse().getContentAsString()).doesNotContain("gsk_live_CAUSE_SECRET_777");
+
+            List<String> loggedMessages = appender.list.stream()
+                .map(ILoggingEvent::getFormattedMessage)
+                .toList();
+            assertThat(loggedMessages)
+                .anyMatch(msg -> msg.contains("errorCode=UPSTREAM_SERVICE_ERROR")
+                    && msg.contains("causeType=IllegalStateException"));
+            assertThat(loggedMessages)
+                .noneMatch(msg -> msg.contains("gsk_live_CAUSE_SECRET_777"));
+        } finally {
+            handlerLogger.detachAppender(appender);
+            appender.stop();
+        }
+    }
+
     // S3-10: X-Correlation-Id propagation/generation consistency & instance omitting query string
     @Test
     void propagatesOrGeneratesConsistentCorrelationIdAndOmitsQueryStringFromInstance() throws Exception {
@@ -474,6 +524,11 @@ class ProblemDetailsErrorContractTest {
             return String.valueOf(limit);
         }
 
+        @PostMapping(value = "/validate-batch", consumes = MediaType.APPLICATION_JSON_VALUE)
+        String validateBatch(@RequestBody @Valid List<ValidationPayload> items) {
+            return String.valueOf(items.size());
+        }
+
         @GetMapping("/constraint-violation")
         String triggerConstraintViolation() {
             ValidationPayload invalid = new ValidationPayload("ok", "gsk_live_CONSTRAINT_SECRET_9999");
@@ -575,6 +630,14 @@ class ProblemDetailsErrorContractTest {
         String upstreamError() {
             throw TagsflowException.upstreamError(
                 "Upstream provider failed with key gsk_live_LEAKED_KEY_99999 and Bearer eyJhbGciOi.eyJzdWIiOi.sig12345"
+            );
+        }
+
+        @GetMapping("/upstream-error-with-cause")
+        String upstreamErrorWithCause() {
+            throw TagsflowException.upstreamError(
+                "Upstream provider temporarily unavailable.",
+                new IllegalStateException("Raw upstream payload with gsk_live_CAUSE_SECRET_777")
             );
         }
     }

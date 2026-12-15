@@ -63,6 +63,7 @@ public class GlobalProblemDetailsExceptionHandler {
     private static final String CODE_TYPE_MISMATCH = "TypeMismatch";
     private static final String CODE_MISSING_PARAMETER = "MissingParameter";
     private static final String CODE_MISSING_HEADER = "MissingHeader";
+    private static final String CAUSE_TYPE_NONE = "none";
 
     private final ProblemDetailFactory problemDetailFactory;
 
@@ -80,10 +81,12 @@ public class GlobalProblemDetailsExceptionHandler {
         ApiErrorCode errorCode = ex.getErrorCode();
         String redactedDetail = SensitiveDataRedactor.redact(ex.getSafeDetail());
         if (errorCode.httpStatus() >= 500) {
+            String causeType = ex.getCause() == null ? CAUSE_TYPE_NONE : ex.getCause().getClass().getSimpleName();
             log.error(
-                "Backend problem response correlationId={} errorCode={} detail={}",
+                "Backend problem response correlationId={} errorCode={} causeType={} detail={}",
                 correlationId,
                 errorCode.name(),
+                causeType,
                 redactedDetail
             );
         } else {
@@ -138,8 +141,11 @@ public class GlobalProblemDetailsExceptionHandler {
                 DEFAULT_PARAMETER_FIELD
             );
             for (MessageSourceResolvable error : result.getResolvableErrors()) {
+                String resolvedField = (error instanceof FieldError fieldError)
+                    ? nonBlankOrDefault(fieldError.getField(), fieldName)
+                    : fieldName;
                 violations.add(new FieldViolation(
-                    fieldName,
+                    resolvedField,
                     safeValidationMessage(error.getDefaultMessage()),
                     extractFirstCode(error)
                 ));

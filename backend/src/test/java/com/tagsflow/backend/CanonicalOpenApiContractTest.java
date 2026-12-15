@@ -195,6 +195,12 @@ class CanonicalOpenApiContractTest {
             Map<String, Object> problemContent = asMap(content.get(PROBLEM_MEDIA_TYPE));
             assertThat(asMap(problemContent.get("schema")).get("$ref")).isEqualTo(PROBLEM_DETAIL_REF);
         }
+
+        Map<String, Object> methodNotAllowedResponse = asMap(responses.get("MethodNotAllowedProblem"));
+        Map<String, Object> methodNotAllowedHeaders = asMap(methodNotAllowedResponse.get("headers"));
+        assertThat(methodNotAllowedHeaders).containsKey("Allow");
+        Map<String, Object> allowHeader = asMap(methodNotAllowedHeaders.get("Allow"));
+        assertThat(asMap(allowHeader.get("schema")).get("type")).isEqualTo("string");
     }
 
     @Test
