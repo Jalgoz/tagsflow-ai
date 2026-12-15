@@ -1,16 +1,16 @@
 ## ADDED Requirements
 
 ### Requirement: Reproducible modular backend foundation
-The backend foundation SHALL target Java 17 and SHALL provide a Maven Wrapper-based build path. It SHALL establish a Spring Boot modular monolith with the initial module seams `identity`, `workspace`, `project`, `workitem`, `catalog`, `insights`, `ai`, `migration`, `audit`, `shared`, and `configuration`.
+The backend foundation SHALL target Java 17 under `backend/` (`com.tagsflow:tagsflow-backend`, root package `com.tagsflow.backend`) with Maven Wrapper separating Surefire (`*Test`) and Failsafe (`*IT`). It SHALL establish a Spring Boot modular monolith with 9 hexagonal business modules (`identity`, `workspace`, `project`, `workitem`, `catalog`, `insights`, `ai`, `migration`, `audit`) plus `shared` (`OPEN`) and `configuration`.
 
 #### Scenario: A module defines its boundaries
 - **WHEN** a business module is established
-- **THEN** Each business module SHALL preserve lightweight hexagonal boundaries between domain, application, inbound adapters, and outbound adapters. The domain SHALL NOT depend on Spring, JPA, Jackson, HTTP, Keycloak, Groq, or PostgreSQL. `shared` SHALL contain only genuine cross-cutting primitives and SHALL NOT become a container for business rules.
+- **THEN** Each of the 9 business modules SHALL preserve lightweight hexagonal boundaries between `domain`, `application`, `adapter.in`, and `adapter.out`. The `domain` package SHALL NOT depend on Spring, JPA, Jackson, HTTP, Keycloak, Groq, or PostgreSQL. `shared` SHALL be declared as an `OPEN` module containing only genuine cross-cutting primitives and SHALL NOT become a container for business rules. `configuration` SHALL hold cross-cutting infrastructure wiring without business domain rules.
 
 #### Scenario: Module boundary verification runs
 - **WHEN** the backend foundation verification suite runs
-- **THEN** Spring Modulith verifies the declared module boundaries
-- **THEN** a forbidden module dependency or prohibited domain-framework dependency fails verification
+- **THEN** Spring Modulith verifies the declared module boundaries and ArchUnit verifies intra-module domain purity
+- **THEN** dedicated negative verification fixtures prove that forbidden cross-module access and prohibited domain-framework dependencies fail verification
 
 #### Scenario: Foundation contains no premature business capability
 - **WHEN** Phase 2 foundation artifacts are reviewed
@@ -33,7 +33,7 @@ The foundation SHALL fail safely when a required secret is absent and SHALL NOT 
 - **THEN** ignored local environment files remain outside the commit
 
 ### Requirement: Local dependency and quality baseline
-The foundation SHALL define the future local-dependency posture using Docker Compose for PostgreSQL 18.x and Keycloak 26.7.x with deterministic non-production configuration. It SHALL establish JUnit 6.1.2, AssertJ, Mockito, Spring Modulith boundary tests, and PostgreSQL Testcontainers as the backend quality baseline.
+The foundation SHALL provide deterministic local Docker Compose services for PostgreSQL 18.x and Keycloak 26.7.x (>= `26.7.5`) using only `.env` variables and `.env.example` placeholders. It SHALL establish JUnit 6, AssertJ, Mockito, Spring Modulith + ArchUnit boundary tests, Flyway PostgreSQL compatibility probing, and PostgreSQL Testcontainers (`*IT.java` via Failsafe) as the backend quality baseline.
 
 #### Scenario: A test environment is selected
 - **WHEN** the team adds a persistence test or simulates an external HTTP adapter
@@ -46,11 +46,11 @@ The foundation SHALL define the future local-dependency posture using Docker Com
 
 #### Scenario: Developer prepares local dependencies
 - **WHEN** a developer follows the approved local environment documentation
-- **THEN** PostgreSQL and Keycloak can be started with deterministic non-production configuration
+- **THEN** PostgreSQL 18.x (mounting persistent data at `/var/lib/postgresql` with `pg_isready` healthcheck and separate `tagsflow` and `keycloak` databases) and Keycloak 26.7.x (>= `26.7.5`, backed by the `keycloak` database) start deterministically
 - **THEN** no committed production secret or paid local development license is required
 
 ### Requirement: Safe observability foundation
-The backend foundation SHALL prepare Actuator, Micrometer, structured logging, and OpenTelemetry correlation without creating a public operational surface by default. Diagnostics, metrics, traces, and logs SHALL exclude credentials, cookies, tokens, authorization codes, raw prompts, raw responses, and provider secret material.
+The backend foundation SHALL prepare Actuator (closed by default to minimal `health` with `show-details=never`, `show-components=never`, and probes enabled), Micrometer, structured JSON logging, and OpenTelemetry correlation without creating a public operational surface by default. Diagnostics, metrics, traces, and logs SHALL exclude credentials, cookies, tokens, authorization codes, raw prompts, raw responses, and provider secret material.
 
 #### Scenario: A correlation-aware diagnostic is emitted
 - **WHEN** the foundation records an operational event or a safe error diagnostic

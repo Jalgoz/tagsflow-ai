@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Cloud MVP product vision and source of truth
-TagsFlow AI Cloud MVP SHALL serve individual developers, freelancers, technical students, and small technical teams that need practical project planning and work tracking with AI assistance. The combined count of `ACTIVE` memberships and relevant `INVITED`/pending memberships in a workspace MUST NOT exceed 20; pending invitations that count as relevant are included in that combined total, not added on top of it.
+TagsFlow AI Cloud MVP SHALL serve individual developers, freelancers, technical students, and small technical teams needing project planning and AI-assisted tracking. Combined `ACTIVE` and active non-expired, non-revoked, unaccepted `INVITED`/pending memberships in a workspace MUST NOT exceed 20, enforced with per-workspace transactional serialization in PostgreSQL.
 
 #### Scenario: A user transitions to Cloud
 - **WHEN** a user performs the approved migration from Local Storage
@@ -113,8 +113,8 @@ The Cloud domain SHALL define the following entities with externally exposed UUI
 - **THEN** the entity contracts SHALL preserve these definitions:
   - `AppUser`: the TagsFlow application identity linked to a stable Keycloak subject, with allowed profile/display data and lifecycle timestamps; it SHALL not contain passwords or raw provider credentials.
   - `Workspace`: the tenant boundary with name/identity data, lifecycle timestamps, version, and memberships; its membership policy SHALL enforce the OWNER invariant and MUST NOT permit a combined `ACTIVE` plus relevant `INVITED`/pending membership count above 20.
-  - `WorkspaceMembership`: the relationship between a workspace and an AppUser or pending invitation, with role (`OWNER`, `ADMIN`, or `MEMBER`), membership state, timestamps, version, and project memberships where applicable.
-  - `WorkspaceInvitation`: an expiring, single-use invitation associated with a workspace, invitee identity, role, lifecycle state, and pending project/assignment intent; raw invitation secrets SHALL not be persisted or exposed in logs.
+  - `WorkspaceMembership`: the canonical workspace collaborator relationship linking a workspace to an `AppUser` (or a nullable `AppUser` while in `INVITED`/pending state), with role (`OWNER`, `ADMIN`, or `MEMBER`), membership state, timestamps, version, and project/work-item assignment relationships where applicable.
+  - `WorkspaceInvitation`: an expiring, single-use invitation lifecycle record associated with a workspace and its pending `WorkspaceMembership`, storing invitee identity, hashed token metadata (raw invitation secrets SHALL never be persisted or exposed in logs), expiry, and lifecycle state.
   - `Project`: workspace-owned project metadata preserving title, description, objective, in-scope content, out-of-scope content, status, start date, due date, version, and persisted project-membership relationships.
   - `Task`: a project-owned work item preserving title, description, in-scope content, out-of-scope content, priority, fixed workflow status, start date, due date, one optional assignee, workspace-scoped tag relationships, ordered checklist items, version, and a persisted project relationship.
   - `Subtask`: a task-owned complete work item preserving task-level task fields, one optional assignee, tags, ordered checklist items, version, and a required parent task relationship with no parent-subtask relationship.
@@ -160,7 +160,7 @@ The Cloud MVP SHALL preserve the current frontend domain behavior and rules unle
 #### Scenario: Complete a task with pending subtasks
 - **WHEN** a user or approved AI review flow attempts to mark a task `done` while a subtask is not `done`
 - **THEN** the frontend requires explicit confirmation before sending the mutation
-- **THEN** the backend enforces valid status and authorization without bypassing the user decision boundary
+- **THEN** the backend enforces valid status, authorization, and explicit confirmation contract semantics (such as requiring an explicit confirmation flag when completing a task with open subtasks) without bypassing the user decision boundary
 
 #### Scenario: Attempt a custom workflow
 - **WHEN** a client sends a task status outside the six fixed statuses
@@ -265,7 +265,7 @@ Cloud business records SHALL use UUID identifiers externally, UTC timestamps, an
 
 #### Scenario: A versioned mutation or batch is processed
 - **WHEN** the API handles a relevant versioned mutation, batch, or import
-- **THEN** Relevant mutable operations SHALL use optimistic locking with a version value and require `expectedVersion`. A stale mutation SHALL return HTTP 409 with `RESOURCE_VERSION_CONFLICT`. Aggregate operations SHALL be transactional. Batch AI-accepted creation SHALL be atomic. Batch creation and local-data imports SHALL require `Idempotency-Key`.
+- **THEN** Relevant mutable operations (including Global Kanban status moves and checklist updates through their parent `Task` or `Subtask` aggregate root) SHALL use optimistic locking with a version value and require `expectedVersion`. A stale mutation SHALL return HTTP 409 with `RESOURCE_VERSION_CONFLICT`. Aggregate operations SHALL be transactional. Batch AI-accepted creation SHALL be atomic. Batch creation and local-data imports SHALL require `Idempotency-Key`.
 
 #### Scenario: Stale task update arrives
 - **WHEN** a task update contains an `expectedVersion` older than the persisted version
@@ -301,7 +301,7 @@ The Cloud MVP SHALL separate Keycloak authentication from TagsFlow application a
 
 #### Scenario: Unauthorized resource identifier is requested
 - **WHEN** a user requests a resource UUID outside the authorized workspace/project scope
-- **THEN** the server denies the request through an authorized tenant-scoped query
+- **THEN** the server denies the request through an authorized tenant-scoped query returning HTTP `404 RESOURCE_NOT_FOUND` (reserving HTTP `403 FORBIDDEN` only for insufficient role permissions inside an authorized workspace/project)
 - **THEN** the response does not disclose the resource's private fields or existence unnecessarily
 
 #### Scenario: Sensitive operation is rate-limited
@@ -315,7 +315,7 @@ The Cloud MVP SHALL separate Keycloak authentication from TagsFlow application a
 - **THEN** it excludes keys, raw prompts, raw responses, cookies, tokens, and authorization codes
 
 ### Requirement: Backend testing and quality strategy
-Future backend implementation SHALL use JUnit 6.1.x, AssertJ, and Mockito for focused unit/application tests. Persistence and transaction tests SHALL use Testcontainers with PostgreSQL rather than H2. WireMock SHALL be used where external HTTP provider simulation is required.
+Future backend implementation SHALL use JUnit 6 (`6.1.x` or the Spring Boot 4.1.x BOM-managed JUnit 6 version), AssertJ, and Mockito for focused unit/application tests (`*Test.java` via Surefire). Persistence and transaction tests SHALL use Testcontainers with PostgreSQL 18.x rather than H2 (`*IT.java` via Failsafe). WireMock SHALL be used where external HTTP provider simulation is required.
 
 #### Scenario: Cloud coverage is planned
 - **WHEN** the team defines the backend quality strategy

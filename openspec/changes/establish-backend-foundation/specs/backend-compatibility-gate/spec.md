@@ -9,12 +9,13 @@ Phase 2 SHALL verify the following approved target matrix before later backend c
   - Java 17.
   - Spring Boot 4.1.x target.
   - Spring Modulith 2.1.x.
-  - JUnit 6.1.2.
-  - PostgreSQL 18.x.
-  - Keycloak 26.7.x.
-  - `springdoc-openapi` 3.0.3 or a compatible patch release.
+  - JUnit 6.1.x (or the JUnit 6 version managed by the Spring Boot 4.1.x BOM, recording the exact verified version).
+  - PostgreSQL 18.x with Flyway PostgreSQL support (`flyway-database-postgresql`).
+  - Keycloak 26.7.x (minimum `26.7.5` to include 26.7 security patches, pinned by exact image tag).
+  - `springdoc-openapi` 3.0.3 or a compatible 3.x release for Spring Boot 4.1.x and Jackson 3.
+  - `openapi-generator-maven-plugin` >= 7.20.0 configured for Spring Boot 4 / Jackson 3 (`useSpringBoot4=true`, `openApiNullable=false`).
   - OpenAPI 3.1.
-- **THEN** Spring Boot 4.0.5 SHALL be the only permitted fallback for the Spring Boot target and SHALL be selected only after the compatibility gate records a 4.1.x failure. No approved version SHALL be silently changed, downgraded, or replaced by a transitive default.
+- **THEN** Spring Boot 4.0.5 SHALL be the only permitted fallback for the Spring Boot target and SHALL be selected only after the compatibility gate records a 4.1.x failure; if invoked, the recorded fallback decision MAY also document coupled compatible minor/patch alignment for Spring Modulith and the JUnit 6 BOM. No approved version SHALL be silently changed, downgraded, or replaced without recorded evidence.
 
 #### Scenario: Target matrix passes
 - **WHEN** the compatibility gate succeeds with the approved target matrix
@@ -27,7 +28,7 @@ Phase 2 SHALL verify the following approved target matrix before later backend c
 - **THEN** implementation does not substitute another version until a documented fallback decision is approved
 
 ### Requirement: Cross-tool compatibility evidence
-The compatibility gate SHALL record evidence that the selected stack can perform a clean Java 17 build, execute JUnit 6.1.2 tests, run Spring Modulith boundary verification, start PostgreSQL-backed integration testing, serialize through the selected Spring Boot/Jackson 3 stack, start `springdoc-openapi` and Swagger UI in a non-production profile, and consume an OpenAPI 3.1 sample contract through OpenAPI Generator.
+The compatibility gate SHALL record execution evidence proving clean Java 17 builds, JUnit 6 tests, Spring Modulith/ArchUnit verification, PostgreSQL 18.x Testcontainers + Flyway compatibility, Spring Boot/Jackson 3 serialization, non-production `springdoc-openapi`/Swagger UI startup, and OpenAPI 3.1 consumption via `openapi-generator-maven-plugin` (>= 7.20.0).
 
 #### Scenario: Compatibility evidence is captured
 - **WHEN** the required compatibility checks run
@@ -48,7 +49,7 @@ If a compatibility check fails, the backend foundation SHALL preserve the failin
 
 #### Scenario: Approved Spring Boot fallback is needed
 - **WHEN** recorded evidence proves Spring Boot 4.1.x cannot satisfy the required gate
-- **THEN** a focused decision records why 4.0.5 is selected and which checks pass with it
+- **THEN** a focused decision records why 4.0.5 is selected, any coupled Spring Modulith or JUnit BOM version alignment required, and which checks pass with it
 - **THEN** downstream implementation uses only the documented approved fallback
 
 #### Scenario: Unapproved dependency change is proposed
