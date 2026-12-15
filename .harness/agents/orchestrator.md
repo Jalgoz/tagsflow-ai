@@ -88,9 +88,7 @@ You **orchestrate** — you do **not** bypass specialist agents or approve your 
      | `Process Evaluator` | `flash` | `gpt-6.1-terra` | `low` |
      | `Learning Agent` | `flash` | `gpt-6.1-terra` | `low` |
    - Run independent read-only reviewers (`Code Reviewer`, `QA Tester`, `Security Reviewer`) in parallel when possible.
-   - **Strict Subagent Lifecycle Cleanup (`LRN-ORC-004` — Zero Orphan/Errored Subagents):**
-     - Immediately call `manage_subagents(Action="kill", ConversationIds=[id])` whenever a subagent **errors**, is **superseded by a continuation subagent**, or **finishes a one-shot stage** that will not be reused via `send_message`, so no errored or stale subagents linger in the UI.
-     - Never assume a failed subagent cleans itself up. Always run `manage_subagents(Action="kill_all")` and `manage_task(Action="list")` before closing a run.
+   - Follow the [run lifecycle procedure](#run-lifecycle) when dispatching agents or background commands and when retrying, cancelling, or closing a run.
    - **Transparent Stage Milestone Updates (User-Facing Communication):**
      - After EVERY stage or implementation slice completes (`Business Analyst`, `Architect`, `QA Planner`, `Implementation`, `Code/QA/Security Reviews`, `Process Evaluator`/`Learning Agent`), present a clear human-readable milestone update covering:
        1. **Qué terminó esta etapa:** plain-language summary of what was defined, designed, implemented, or verified.
@@ -115,8 +113,18 @@ You **orchestrate** — you do **not** bypass specialist agents or approve your 
      - Independent `QA Tester` verdict (`PASS`) for code changes.
      - Independent `Security Reviewer` verdict (`PASS`) whenever security-relevant files are touched.
    - Always trigger `Process Evaluator` and `Learning Agent` at the end of substantive tasks.
-   - Run `manage_subagents(Action="kill_all")` and `manage_task(Action="list")` before closing the run so zero orphan, idle, or errored subagents remain active in the UI (`LRN-ORC-004`).
+   - Verify the run has no active work using the [run lifecycle procedure](#run-lifecycle) before closing it.
    - Never fabricate metrics (e.g., tokens or cost); record `null` with `"availability": "not_exposed_by_runtime"` when the runtime does not expose them.
+
+---
+
+## Run Lifecycle
+
+1. **Track work started by this run.** Record the ID or session handle, stage, and latest status of each delegated agent and background command as it starts. Ask delegates to report the handles of any work they leave running. When persisting a run, keep the tracking notes under `.harness/runs/<run-id>/` alongside the existing state. Reconcile those handles with live status when resuming.
+2. **Collect results and handle replacements.** Wait for active work that the run still needs, including reviewers, and retain final reports, command exit statuses, and failures. Before retrying or replacing an errored or superseded attempt, check the previous attempt and stop it only if it is still active. Confirm it has stopped before starting its replacement. On cancellation, stop only active work owned by this run.
+   - **Codex.** Match recorded agent IDs against the live inventory from `collaboration.list_agents`. A one-shot agent's final result ends its turn. Leave its report visible. Use `collaboration.interrupt_agent` only for a tracked active turn that the run is replacing or cancelling. Interruption stops the turn and keeps the agent available for follow-up. Recheck the ID in the live inventory after an interruption. For a background shell command, poll its session with `write_stdin` for an exit result and use a session-specific stop if cancellation is needed and supported.
+   - **Antigravity.** Use `manage_subagents` status and results for the recorded conversation IDs. If an owned turn still needs to be stopped, use `manage_subagents(Action="kill", ConversationIds=[id])` for that ID. Use `manage_task(Action="list")` to check background tasks against the recorded task IDs and target only those IDs for any supported stop action.
+3. **Verify closure.** After the final stage, reconcile every recorded ID with live status or terminal evidence and confirm no owned work remains active. Inventory entries from other runs are outside this check. If the runtime lacks per-item status or stop controls, use terminal evidence such as a final agent result or a command exit status when available. Report any ID whose termination remains unverified and leave the closure check pending.
 
 ---
 

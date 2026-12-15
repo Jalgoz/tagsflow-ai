@@ -16,6 +16,10 @@ import { fileURLToPath } from 'node:url';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..');
+const MAVEN_VERIFY_ARGS = ['--batch-mode', 'verify'];
+const BACKEND_VERIFY_COMMAND = process.platform === 'win32'
+  ? ['cmd.exe', '/d', '/s', '/c', '.\\mvnw.cmd', ...MAVEN_VERIFY_ARGS]
+  : ['bash', './mvnw', ...MAVEN_VERIFY_ARGS];
 
 const parseArgs = (argv) => {
   let runAll = false;
@@ -157,7 +161,7 @@ const main = () => {
   const backendPomExists = fs.existsSync(path.join(REPO_ROOT, 'backend', 'pom.xml'));
   if (touchedBackend && backendPomExists) {
     const beDir = path.join(REPO_ROOT, 'backend');
-    results.push(runStep('backend-verify', ['bash', './mvnw', '--batch-mode', 'verify'], { cwd: beDir, trimmed: true, runId }));
+    results.push(runStep('backend-verify', BACKEND_VERIFY_COMMAND, { cwd: beDir, trimmed: true, runId }));
   } else if (touchedBackend && !backendPomExists) {
     console.log('[check-gates] INFO: backend/ touched, but backend/pom.xml does not exist yet — Maven verify skipped.');
   }
