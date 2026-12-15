@@ -1,0 +1,49 @@
+openapi: 3.1.0
+info:
+  title: TagsFlow Compatibility Gate Probe
+  version: 0.0.1-compat
+  description: >-
+    Isolated non-canonical OpenAPI 3.1 fixture used solely by Phase 2
+    compatibility-gate tests. Not a Phase 3 canonical API contract.
+paths:
+  /internal-compat-probe/sample:
+    get:
+      tags:
+        - CompatProbe
+      operationId: getCompatSample
+      summary: Non-canonical compatibility probe operation
+      responses:
+        "200":
+          description: Sample DTO response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompatSampleDto"
+components:
+  schemas:
+    CompatSampleDto:
+      type: object
+      required:
+        - id
+        - businessDate
+        - createdAt
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessDate:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+            - READY
+            - PENDING
+        optionalNote:
+          type:
+            - string
+            - "null"
