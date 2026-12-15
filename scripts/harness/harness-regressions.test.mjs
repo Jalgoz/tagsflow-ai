@@ -192,10 +192,10 @@ const runHookGuard = (toolCall) => {
   return JSON.parse(res.stdout.trim());
 };
 
-const runCmdGuard = (commandLine) => runHookGuard({ name: 'run_command', args: { CommandLine: commandLine } });
+const runCmdGuard = (commandLine, cwd) => runHookGuard({ name: 'run_command', args: { CommandLine: commandLine, Cwd: cwd } });
 const runFileGuard = (toolName, targetPath) => runHookGuard({ name: toolName, args: { Path: targetPath } });
 
-test('hook-guard blocks hanging PowerShell 5.1 commands and allows safe alternatives', () => {
+test('hook-guard blocks hanging PowerShell 5.1 commands and allows safe alternatives', (t) => {
   assert.equal(runCmdGuard('Invoke-WebRequest -Uri https://example.com -Method Head').decision, 'deny');
   assert.equal(runCmdGuard('$r = Invoke-WebRequest https://example.com').decision, 'deny');
   assert.equal(runCmdGuard('(Invoke-WebRequest https://example.com).StatusCode').decision, 'deny');
@@ -209,10 +209,15 @@ test('hook-guard blocks hanging PowerShell 5.1 commands and allows safe alternat
 
   assert.equal(runCmdGuard('Invoke-WebRequest -Uri https://example.com -UseBasicParsing -TimeoutSec 10').decision, 'allow');
   assert.equal(runCmdGuard('curl.exe -fsS --max-time 10 https://example.com').decision, 'allow');
-  assert.equal(
-    runCmdGuard('git commit -m "chore(harness): block Invoke-WebRequest and Read-Host"').decision,
-    'allow',
-  );
+  const fixture = makeFixture(t);
+  git(fixture, 'init', '-q', '-b', 'feature');
+  const commitCommand = 'git commit -m "chore(harness): block Invoke-WebRequest and Read-Host"';
+  assert.equal(runCmdGuard(commitCommand, fixture).decision, 'allow');
+
+  git(fixture, 'symbolic-ref', 'HEAD', 'refs/heads/main');
+  const protectedResult = runCmdGuard(commitCommand, fixture);
+  assert.equal(protectedResult.decision, 'deny');
+  assert.match(protectedResult.reason, /protected branch 'main'/);
 });
 
 test('hook-guard blocks hyphenated .env secret variants while allowing .env.example', () => {
