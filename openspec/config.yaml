@@ -14,10 +14,10 @@ context: |
   Build a polished and reusable project management frontend that combines serious architecture,
   portfolio-grade UI, and practical AI features that help users plan and manage work.
 
-  Implemented local MVP scope:
-  - Frontend only
-  - No real backend
-  - No real authentication
+  Current local MVP baseline (frontend/ on main prior to Cloud cutover):
+  - Frontend only (local-first baseline preserved until focused Cloud cutover)
+  - No real backend active in frontend yet
+  - No real authentication active in frontend yet
   - No real cloud synchronization
   - No real multi-user collaboration
   - Local Storage persistence
@@ -249,19 +249,30 @@ context: |
   - Use the root define-tagsflow-ai-cloud-mvp change as the product contract.
   - frontend/ owns UI and the consumed API snapshot. backend/ owns the canonical API,
     backend architecture, database schema, migrations, security, and operations.
-  - Backend Phase 2 is specification-only. Java 17, Spring Boot 4.1.x target (4.0.5
-    only after documented compatibility failure), and Spring Modulith 2.1.x.
-  - Modular monolith, lightweight hexagonal modules, Spring MVC, Maven Wrapper,
+  - Backend Phase 2 (establish-backend-foundation) implements the reproducible technical
+    bootstrap, 11 Spring Modulith module seams, compatibility gate, Docker Compose, and
+    safe observability baseline under backend/ — without business endpoints, business
+    entities, business Flyway migrations, or authentication flows.
+  - Target compatibility matrix: Java 17, Spring Boot 4.1.x target (4.0.5 only after a
+    documented compatibility failure, allowing aligned Spring Modulith/JUnit BOM updates),
+    Spring Modulith 2.1.x, JUnit 6.1.x (or Boot 4.1.x BOM-managed JUnit 6), PostgreSQL
+    18.x + Flyway PostgreSQL support, Keycloak 26.7.x (minimum 26.7.5), springdoc-openapi
+    3.0.3 or compatible 3.x release for Boot 4.1.x/Jackson 3, openapi-generator-maven-plugin
+    >= 7.20.0 (useSpringBoot4=true, openApiNullable=false), and OpenAPI 3.1.
+  - Modular monolith (com.tagsflow.backend), lightweight hexagonal modules (9 business +
+    shared OPEN + configuration), Spring MVC, Maven Wrapper (Surefire *Test / Failsafe *IT),
     PostgreSQL 18.x, Spring Data JPA/Hibernate, Flyway, and Keycloak 26.7.x.
   - The domain is independent of Spring, JPA, Jackson, HTTP, Keycloak, Groq, and PostgreSQL.
   - Keep OpenAPI 3.1 DTOs, domain models, and persistence models separate. Use REST
     under /api/v1, Problem Details, stable error codes, correlationId, and fieldErrors.
   - Scope work by workspace and project. Use UUIDs, UTC timestamps, DATE business dates,
     transactional aggregates, and optimistic locking with expectedVersion.
-  - Use Keycloak OIDC with PKCE and a server-side BFF session. TagsFlow owns authorization.
+  - Use Keycloak OIDC with PKCE and a server-side BFF session (Spring Session JDBC on
+    PostgreSQL planned for Phase 4). TagsFlow owns authorization.
   - User-owned Groq credentials are encrypted, write-only, and excluded from diagnostics.
-  - Docker Compose is planned for local PostgreSQL and Keycloak. Use PostgreSQL
-    Testcontainers, JUnit 6.1.2, Spring Modulith verification, and redacted diagnostics.
+  - Docker Compose provides local PostgreSQL 18.x (/var/lib/postgresql volume, separate
+    tagsflow and keycloak databases) and Keycloak 26.7.x. Use PostgreSQL Testcontainers,
+    JUnit 6, Spring Modulith + ArchUnit verification, and redacted diagnostics.
   - Standalone publishing uses GitHub Pages. Cloud hosting remains a Phase 13 decision.
 
 rules:

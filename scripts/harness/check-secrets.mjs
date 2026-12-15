@@ -20,7 +20,7 @@ const SELF_REL_PATH = 'scripts/harness/check-secrets.mjs';
 const MAX_SCAN_BYTES = 2 * 1024 * 1024;
 
 export const FORBIDDEN_FILE_PATTERNS = [
-  { name: 'Committed .env file', regex: /(^|\/)\.env(\.(?!example$)[A-Za-z0-9_.-]+)?$/i },
+  { name: 'Committed .env file', regex: /(^|\/)\.env(?:[.-][^/]*)?$/i, allowedBasename: '.env.example' },
   { name: 'Private key file', regex: /\.(pem|key|p12|pfx|jks)$/i },
   { name: 'Database dump file', regex: /(^|\/).*dump.*\.sql$/i },
   { name: 'Exported local backup file', regex: /(^|\/).*tagsflow.*backup.*\.json$/i },
@@ -63,8 +63,7 @@ const collectCandidateFiles = () => {
 
   const files = new Set();
   for (const entry of `${trackedRaw}\0${untrackedRaw}`.split('\0')) {
-    const trimmed = entry.trim();
-    if (trimmed) files.add(trimmed);
+    if (entry) files.add(entry);
   }
   return [...files].sort();
 };
@@ -77,8 +76,9 @@ const main = () => {
   for (const relPath of files) {
     if (relPath === SELF_REL_PATH) continue;
 
+    const basename = path.posix.basename(relPath);
     for (const rule of FORBIDDEN_FILE_PATTERNS) {
-      if (rule.regex.test(relPath)) {
+      if (basename !== rule.allowedBasename && rule.regex.test(relPath)) {
         findings.push({
           file: relPath,
           line: 0,

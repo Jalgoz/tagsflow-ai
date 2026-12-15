@@ -1,0 +1,31 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:tagsflow}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+tagsflow:
+  security:
+    strict-secrets: true
+    database-password: ${DB_PASSWORD:}
+    session-secret: ${SESSION_SECRET:}
+    encryption-master-key: ${ENCRYPTION_MASTER_KEY:}
+    keycloak-client-secret: ${KEYCLOAK_CLIENT_SECRET:}

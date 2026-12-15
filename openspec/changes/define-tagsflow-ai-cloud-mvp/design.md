@@ -54,9 +54,9 @@ Alternative considered: replace the existing frontend specifications with one re
 
 ### 2. Use same-origin frontend and BFF deployment with Keycloak on a separate authentication origin
 
-The production browser architecture serves the React application and Spring Boot API/BFF from the same application origin. The browser calls REST endpoints under `/api/v1`; the BFF is a confidential OIDC client and keeps provider tokens on the server-side session. Keycloak runs on its own authentication origin or subdomain. Browser authentication is represented by a Secure, HttpOnly session cookie with an appropriate SameSite policy; React never stores access tokens, refresh tokens, or authorization codes.
+The production browser architecture serves the React application and Spring Boot API/BFF from the same application origin. The browser calls REST endpoints under `/api/v1`; the BFF is a confidential OIDC client and keeps provider tokens on the server-side session. Keycloak runs on its own authentication origin or subdomain. Browser authentication is represented by a Secure, HttpOnly session cookie with an appropriate SameSite policy; React never stores access tokens, refresh tokens, or authorization codes. For Phase 4 implementation on our single-instance scale, server-side sessions are planned to use Spring Session JDBC backed by the existing PostgreSQL database (surviving restarts with zero Redis infrastructure and keeping a clean path to >1 instance later). Local development preserves same-origin cookie/CSRF parity by proxying `/api`, `/login`, and `/oauth2` through Vite to Spring Boot rather than weakening cookie policies or opening broad CORS.
 
-The OIDC flow is Authorization Code with PKCE. Keycloak owns passwords, recovery, MFA capabilities, and upstream identity providers. TagsFlow owns application authorization: workspace membership, roles, project assignment, resource access, invitation state, and domain policies. The BFF validates and manages the session, applies CSRF protection to state-changing requests, and forwards only the server-side authorization context required by backend modules.
+The OIDC flow is Authorization Code with PKCE. Keycloak owns passwords, recovery, MFA capabilities, and upstream identity providers. TagsFlow owns application authorization: workspace membership, roles, project assignment, resource access, invitation state, and domain policies. The BFF validates and manages the session, applies SPA CSRF protection (e.g., `CookieCsrfTokenRepository` + `SpaCsrfTokenRequestHandler` with `X-XSRF-TOKEN`) to cookie-authenticated state-changing requests, and forwards only the server-side authorization context required by backend modules.
 
 Alternative considered: a public SPA that stores OIDC access and refresh tokens in browser storage. Rejected because it increases token exposure, makes secret handling a frontend responsibility, and does not provide the approved BFF/session boundary.
 
@@ -88,19 +88,20 @@ Phase 2 SHALL verify the approved compatibility target before implementation pro
 
 - Java 17.
 - Spring Boot 4.1.x target.
-- Spring Boot 4.0.5 fallback only if the compatibility gate fails.
+- Spring Boot 4.0.5 fallback only if the compatibility gate fails (allowing coupled compatible minor/patch alignment for Spring Modulith and the JUnit 6 BOM inside the recorded fallback decision).
 - Spring Modulith 2.1.x.
-- JUnit 6.1.2.
-- PostgreSQL 18.x.
-- Keycloak 26.7.x.
-- `springdoc-openapi` 3.0.3 or a compatible patch release.
+- JUnit 6.1.x (or the JUnit 6 version managed by the Spring Boot 4.1.x BOM, recording the exact verified version).
+- PostgreSQL 18.x with Flyway PostgreSQL support (`flyway-database-postgresql`).
+- Keycloak 26.7.x (minimum `26.7.5`, pinned by exact image tag).
+- `springdoc-openapi` 3.0.3 or a compatible 3.x release for Spring Boot 4.1.x and Jackson 3.
+- `openapi-generator-maven-plugin` >= 7.20.0 (`useSpringBoot4=true`, `openApiNullable=false`).
 - OpenAPI 3.1.
 
-The gate SHALL verify interoperability between Spring Boot, `springdoc-openapi`/Swagger UI, Jackson 3, OpenAPI Generator, and JUnit 6.1.2. It SHALL record build, test, generated-contract, serialization, and documentation evidence. No listed version may be silently downgraded or changed. A different version requires evidence of the compatibility failure and a documented decision that updates the backend technical definition before implementation continues.
+The gate SHALL verify interoperability between Spring Boot, `springdoc-openapi`/Swagger UI, Jackson 3, OpenAPI Generator, Flyway + PostgreSQL 18, Spring Modulith/ArchUnit, and JUnit 6. It SHALL record build, test, generated-contract, serialization, persistence/Flyway, and documentation evidence. No listed version may be silently downgraded or changed. A different version requires evidence of the compatibility failure and a documented decision that updates the backend technical definition before implementation continues.
 
 ### 4. Keep API, domain, and persistence models separate
 
-The backend owns the canonical OpenAPI 3.1 contract. HTTP request/response DTOs, domain models, and JPA persistence entities are separate types with explicit mapping. JPA entities are never returned as API DTOs. The frontend consumes a generated or synchronized contract snapshot from `tagsflow-ai`; the snapshot is not a competing source of truth.
+The backend owns the canonical OpenAPI 3.1 contract under `backend/`. HTTP request/response DTOs, domain models, and JPA persistence entities are separate types with explicit mapping. JPA entities are never returned as API DTOs. The frontend consumes a generated or synchronized contract snapshot from `backend/`; the snapshot is not a competing source of truth.
 
 REST is exposed under `/api/v1`. Errors use RFC 9457 Problem Details with stable machine-readable error codes, a `correlationId`, and `fieldErrors` for validation failures. Swagger UI is available for development and staging and is not public by default in production. API evolution is contract-first and must preserve compatibility or be introduced through an explicitly approved version/change.
 
@@ -112,7 +113,7 @@ Alternative considered: define the frontend API shape first and copy it into the
 
 Business data is stored in PostgreSQL. Relationships are represented with foreign keys and join tables rather than persisted arrays of IDs. External identifiers are UUIDs. Timestamps are UTC instants; business start and due dates use `DATE`. Every business query and mutation is scoped by the authorized workspace, and project-scoped permissions are applied where the role model requires them.
 
-Mutable aggregates expose a version value. Relevant mutations require `expectedVersion`; stale updates return HTTP 409 with `RESOURCE_VERSION_CONFLICT`. Aggregate operations that change a project and its work items, a workspace membership and its assignments, or an accepted AI batch execute transactionally. Batch AI-accepted creation is atomic. Batch creation and local-data imports require `Idempotency-Key`; repeated keys with the same request identity return the original outcome, while conflicting reuse is rejected safely.
+Mutable aggregates expose a version value. Relevant mutations (including status-only Global Kanban moves and checklist mutations through their parent `Task` or `Subtask` aggregate root) require `expectedVersion`; stale updates return HTTP 409 with `RESOURCE_VERSION_CONFLICT`. Aggregate operations that change a project and its work items, a workspace membership and its assignments, or an accepted AI batch execute transactionally. Batch AI-accepted creation is atomic. Batch creation and local-data imports require `Idempotency-Key`; repeated keys with the same request identity return the original outcome, while conflicting reuse is rejected safely.
 
 Alternative considered: last-write-wins updates without version checks. Rejected because collaborative edits would silently overwrite work and make the online-first experience unpredictable.
 
@@ -122,7 +123,7 @@ Alternative considered: store nested work items or arrays of IDs as JSON documen
 
 Users may participate in multiple workspaces. On first application login, the system creates a personal workspace and an OWNER membership. A workspace has OWNER, ADMIN, and MEMBER roles only in the Cloud MVP; custom workspace or project roles are excluded. OWNER and ADMIN manage collaboration within the approved permission model. MEMBER access is limited to assigned projects where applicable.
 
-Workspace membership is distinct from identity. An invitation may exist before the invited person has an AppUser. Invitation links are single-use and expire. Acceptance resolves or creates the application membership according to the approved identity flow; it never bypasses workspace authorization. A workspace cannot be left without an OWNER, and the combined count of `ACTIVE` memberships and relevant `INVITED`/pending memberships MUST NOT exceed 20. Pending memberships may retain imported project/task assignment intent until resolved.
+Workspace membership is distinct from identity. To avoid duplicating assignment relationships, `WorkspaceMembership` is the canonical workspace-scoped collaborator target referenced by project memberships, tasks, and subtasks (`appUserId` may be null while the membership is in `INVITED` state). `WorkspaceInvitation` owns the expiring, single-use invitation lifecycle (invitee email, hashed token — never raw token — expiry, status) linked to that pending membership. Acceptance resolves or links the `AppUser` and activates the membership according to the approved identity flow; it never bypasses workspace authorization. A workspace cannot be left without an OWNER, and the combined count of `ACTIVE` memberships and relevant `INVITED`/pending memberships (defined strictly as active, non-expired, non-revoked, unaccepted `INVITED` memberships/invitations) MUST NOT exceed 20. Mutations affecting workspace membership counts or OWNER invariants serialize per workspace using a PostgreSQL row-level lock (`SELECT ... FOR UPDATE` on the `workspaces` row inside the transaction) so concurrent requests cannot violate the 20-member cap or leave a workspace without an OWNER. Pending memberships may retain imported project/task assignment intent until resolved.
 
 Removing a membership removes the user's project membership and sets assigned tasks and subtasks to unassigned. Deletion or removal is confirmed where the current frontend destructive-action rules require it. Assignment validation requires the assignee to be a workspace member and a member of the relevant project.
 
@@ -166,15 +167,15 @@ Alternative considered: product-owned AI billing and a workspace-shared API key.
 
 ### 11. Make security a cross-module invariant
 
-Authentication proves the user identity through Keycloak and the server session. Authorization is enforced by TagsFlow application services and repositories. Every project, task, subtask, tag, credential, invitation, import, and audit query is tenant-scoped and checks project membership where applicable. Resource lookup must not reveal whether an inaccessible UUID exists; IDOR prevention is implemented through authorized tenant-scoped queries rather than post-query filtering.
+Authentication proves the user identity through Keycloak and the server session. Authorization is enforced by TagsFlow application services and repositories. Every project, task, subtask, tag, credential, invitation, import, and audit query is tenant-scoped and checks project membership where applicable. Resource lookup must not reveal whether an inaccessible UUID exists; IDOR prevention is implemented through authorized tenant-scoped queries rather than post-query filtering, returning HTTP `404 RESOURCE_NOT_FOUND` for unknown or out-of-scope workspace/project UUIDs and reserving HTTP `403 FORBIDDEN` for insufficient role permissions within an authorized workspace/project.
 
 Production uses same-origin frontend/API deployment with CSRF protection for cookie-authenticated state changes. Session cookies are Secure and HttpOnly, have a deliberate SameSite policy, and are rotated or invalidated according to session lifecycle events. Input is validated at the HTTP boundary and again at domain/application boundaries where invariants matter. Public errors are safe and stable; internal exception details remain server-side.
 
-Sensitive operations such as login/session actions, invitation creation/acceptance, credential writes/tests, imports, batch AI operations, and expensive report/summary operations have rate-limiting expectations. Audit events cover security and material business actions without secrets or raw AI content. Audit data is itself tenant-scoped, access-controlled, retention-governed, and never used as a secret or prompt archive.
+Sensitive operations such as login/session actions, invitation creation/acceptance, credential writes/tests, imports, batch AI operations, and expensive report/summary operations have rate-limiting expectations. For the single-instance Cloud MVP (no Redis), rate limiting is implemented via a bounded in-memory limiter (e.g., token-bucket keyed by user/IP behind an application port) evaluated before decrypting BYOK keys or invoking Groq, with an explicit evolution path to shared backing state only when scaling beyond one instance. Audit events cover security and material business actions without secrets or raw AI content. Audit data is itself tenant-scoped, access-controlled, retention-governed, and never used as a secret or prompt archive.
 
 ### 12. Use an explicit quality strategy for the future backend
 
-The future backend strategy uses JUnit 6.1.2, AssertJ, and Mockito for unit/application tests; Testcontainers with PostgreSQL rather than H2 for persistence and transaction tests; and WireMock where external HTTP provider simulation is required. It includes Spring Modulith module-boundary tests, persistence/integration tests, authentication/session and authorization tests, IDOR and tenant-isolation tests, optimistic-locking and idempotency tests, migration tests, secret-redaction tests, and focused E2E coverage for login, workspace invitation, project/task editing, Kanban status movement, BYOK AI review, and local-data migration.
+The future backend strategy uses JUnit 6 (`6.1.x` or Spring Boot 4.1.x BOM-managed JUnit 6), AssertJ, and Mockito for unit/application tests (`*Test.java` via Surefire); Testcontainers with PostgreSQL 18.x rather than H2 for persistence and transaction tests (`*IT.java` via Failsafe); and WireMock where external HTTP provider simulation is required. It includes Spring Modulith module-boundary tests, ArchUnit domain-purity tests, persistence/integration tests, authentication/session and authorization tests, IDOR and tenant-isolation tests, optimistic-locking and idempotency tests, migration tests, secret-redaction tests, and focused E2E coverage for login, workspace invitation, project/task editing, Kanban status movement, BYOK AI review, and local-data migration.
 
 The frontend keeps its current tests and adds Cloud-focused contract/client/session coverage in later changes. No production-code test command is required for this definition-only change.
 
@@ -188,7 +189,7 @@ Production initially uses one region and one application instance with the front
 
 Backups and restore procedures must be documented and rehearsed. The backend definition must state target RPO and RTO, encrypted backup handling, restore verification, rollback criteria, and migration rollback procedure before production release. Initial deployment favors simple recoverability over premature horizontal scaling or multi-region complexity.
 
-### Cost and operational constraint
+### 14. Cost and operational constraint
 
 Local development SHALL require no paid licenses. Production SHALL not be assumed to be permanently free. The initial architecture SHALL remain compatible with a low-cost single-region, single-application-instance deployment without selecting a hosting vendor in this change. User-owned BYOK means TagsFlow does not fund AI usage in the initial MVP. Domain registration and transactional email services MAY be optional or deferred. Final hosting-provider selection remains a Phase 13 decision based on cost, backup support, operational limits, and maintainability.
 

@@ -69,6 +69,13 @@ Emit a structured report adhering to `.harness/schemas/review-report.schema.json
 - `reviewerAgent`: `"security-reviewer"`
 - `verdict`: `"PASS"` or `"BLOCKED"` (any `Blocker` or `Major` security issue MUST return `"BLOCKED"`).
 - Every finding MUST specify `severity`, `category` (e.g., `IDOR`, `SECRET_LEAK`, `CSRF`, `BYOK_CRYPTO`, `VALIDATION`), exact `location`, exploit scenario, concrete remediation, and `relatedLearningId` if matching `.harness/learnings/security.md`.
+- **Explicación didáctica obligatoria para cada hallazgo (para que el dueño del proyecto lo entienda sin ambigüedad):** además del JSON estructurado, explica cada hallazgo `Blocker`, `Major` (y `Minor` relevante) con:
+  - **Qué es** (archivo:línea y vulnerabilidad en lenguaje claro).
+  - **Por qué ocurre** (falla exacta en la validación, regex, autorización o configuración).
+  - **Qué debería pasar** (invariante de seguridad esperado).
+  - **Qué pasa hoy o qué podría pasar** (escenario concreto de fuga, abuso o explotación).
+  - **Cómo se debe arreglar** (remediación concreta y prueba negativa requerida).
+- **Resumen de cierre de etapa:** estado de seguridad (`PASS` o `BLOCKED`) y **qué se puede hacer ahora**.
 - Note explicitly whether **Human Approval** is required before merge.
 
 ---

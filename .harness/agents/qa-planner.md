@@ -66,6 +66,9 @@ Deliver a structured **QA Test Plan** containing:
 3. **TDD Starting Order** (which failing test `Implementation` should write first).
 4. **Regression & Gate Commands** (exact commands to run).
 5. **Applicable Testing Learnings** (referenced by `LRN-QA-*` ID if any).
+6. **Resumen de cierre de etapa (para el usuario / Orchestrator):**
+   - **Qué quedó planificado:** resumen breve de la matriz de pruebas y riesgos cubiertos.
+   - **Qué se puede hacer ahora:** qué slice/test TDD queda listo para arrancar en `Implementation`.
 
 ---
 

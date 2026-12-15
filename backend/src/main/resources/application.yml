@@ -1,0 +1,32 @@
+server:
+  port: ${BACKEND_PORT:8080}
+
+spring:
+  application:
+    name: tagsflow-backend
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+  tracing:
+    enabled: true
+    sampling:
+      probability: 0.0
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+tagsflow:
+  security:
+    strict-secrets: false
