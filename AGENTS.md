@@ -21,8 +21,10 @@ Activate the harness **only** when the user explicitly invokes it:
 ## Git workflow & branches
 
 - Keep `main` stable and runnable. Never commit incomplete or broken work directly to `main`.
-- Use one focused branch per cohesive change with standard prefixes: `feat/<short-name>`, `fix/<short-name>`, `refactor/<short-name>`, `docs/<short-name>`, or `chore/<short-name>` (matching the OpenSpec change when applicable, unless the user requests a specific name).
-- Use Conventional Commits (`<type>(<optional-scope>): <short description>`). Keep commits small, focused, and free of unrelated or generated files. Review the diff before committing.
+- Use one focused branch per cohesive change grouped by standard type prefix and OpenSpec/ticket ID when applicable: `<type>/TF-<NN>-<short-name>` (e.g., `feat/TF-04-keycloak-bff-auth`, `fix/TF-05-...`, `chore/TF-06-...`), or `<type>/<short-name>` for standalone maintenance without an OpenSpec phase/ticket number. Allowed prefixes: `feat/`, `fix/`, `refactor/`, `docs/`, `chore/`.
+- **Branch type = commit type (never mix types in one branch):** Inside a `feat/` branch, all commits (including code-review adjustments) MUST remain `feat(...)` — reserve `fix/` branches and `fix(...)` commits strictly for bugs on code already merged into `main`. Keep unrelated harness or documentation maintenance in a separate `chore/` or `docs/` branch.
+- Commit and PR title format: `TF-<NN> <type>(<optional-scope>): <short description>` when tied to an OpenSpec phase/ticket (e.g., `TF-04 feat(backend): implement Keycloak BFF session`), or `<type>(<optional-scope>): <short description>` otherwise. Keep commits small, focused, and free of unrelated or generated files.
+- Prefer **Squash and Merge** into `main` so each PR lands as one clean commit per ticket.
 - `standalone` retains the root frontend layout and publishes the local-first application to GitHub Pages. Keep backend dependencies off that branch.
 
 ## Verification commands
