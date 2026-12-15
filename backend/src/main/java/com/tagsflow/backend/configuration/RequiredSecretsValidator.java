@@ -10,6 +10,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -41,14 +42,26 @@ public class RequiredSecretsValidator implements BeanFactoryPostProcessor, Envir
     }
 
     public void validate(Environment env) {
-        rejectIncompatibleProfiles(env);
+        String[] activeProfiles = env.getActiveProfiles();
+        String[] effectiveProfiles = activeProfiles.length == 0 ? env.getDefaultProfiles() : activeProfiles;
+        boolean productionProfile = Arrays.stream(effectiveProfiles).anyMatch(PROD_PROFILE::equalsIgnoreCase);
+        if (productionProfile && Arrays.stream(effectiveProfiles).anyMatch(COMPAT_PROFILE::equalsIgnoreCase)) {
+            throw new IllegalStateException(
+                "Incompatible active Spring profiles: 'prod' and 'compat' cannot be enabled simultaneously."
+            );
+        }
+
         FoundationSecurityProperties properties = Binder.get(env)
             .bindOrCreate(FoundationSecurityProperties.PREFIX, FoundationSecurityProperties.class);
-        validate(properties);
+        validate(properties, productionProfile);
     }
 
     public void validate(FoundationSecurityProperties properties) {
-        if (!properties.strictSecrets()) {
+        validate(properties, false);
+    }
+
+    private void validate(FoundationSecurityProperties properties, boolean productionProfile) {
+        if (!productionProfile && !properties.strictSecrets()) {
             return;
         }
 
@@ -76,23 +89,6 @@ public class RequiredSecretsValidator implements BeanFactoryPostProcessor, Envir
 
         if (!invalidKeys.isEmpty()) {
             throw new MissingRequiredSecretException(invalidKeys);
-        }
-    }
-
-    private static void rejectIncompatibleProfiles(Environment env) {
-        boolean prodActive = false;
-        boolean compatActive = false;
-        for (String profile : env.getActiveProfiles()) {
-            if (PROD_PROFILE.equalsIgnoreCase(profile)) {
-                prodActive = true;
-            } else if (COMPAT_PROFILE.equalsIgnoreCase(profile)) {
-                compatActive = true;
-            }
-        }
-        if (prodActive && compatActive) {
-            throw new IllegalStateException(
-                "Incompatible active Spring profiles: 'prod' and 'compat' cannot be enabled simultaneously."
-            );
         }
     }
 

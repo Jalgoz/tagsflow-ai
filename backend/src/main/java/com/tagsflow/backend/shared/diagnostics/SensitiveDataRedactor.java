@@ -1,5 +1,12 @@
 package com.tagsflow.backend.shared.diagnostics;
 
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.core.StreamReadConstraints;
+import tools.jackson.core.json.JsonFactory;
+import tools.jackson.core.json.JsonReadFeature;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -9,6 +16,8 @@ public final class SensitiveDataRedactor {
 
     public static final String REDACTED_PLACEHOLDER = "[REDACTED]";
 
+    private static final String JSON_REDACTED_VALUE = '"' + REDACTED_PLACEHOLDER + '"';
+    private static final int MAX_DIAGNOSTIC_JSON_DEPTH = 10_000;
     private static final String STRICT_KEY_BOUNDARY = "(?<![A-Za-z0-9_-])";
     private static final String PREFIXED_KEY_BOUNDARY = "(?<![A-Za-z0-9])";
     private static final String DOUBLE_QUOTED_VALUE = "\"[^\"\\\\]*+(?:\\\\[\\s\\S][^\"\\\\]*+)*+(?:\"|\\\\?$)";
@@ -55,11 +64,22 @@ public final class SensitiveDataRedactor {
             + "|(?-i:(?<=[A-Za-z0-9])(?:" + CAMEL_CASE_SECRET_SUFFIXES + "))"
             + "|" + STRICT_KEY_BOUNDARY + "(?:" + AMBIGUOUS_SECRET_KEYS + "))";
 
-    private static final String ALL_SENSITIVE_KEYS =
-        "(?:" + SENSITIVE_HEADER_KEYS + "|" + AI_PAYLOAD_KEYS + "|" + SECRET_KEY_MATCHER + ")";
+    private static final Pattern JSON_ROOT = Pattern.compile("[ \\t\\r\\n]*+(?=[{\\[])");
+    private static final Pattern JSON_AI_FIELD = Pattern.compile("(?i)" + AI_PAYLOAD_KEYS + "\\z");
+    private static final Pattern TEXT_AI_FIELD = Pattern.compile(
+        "(?i)[\"']?" + AI_PAYLOAD_KEYS + "(?<keyQuote>[\"']?)\\s*+(?<separator>[:=])\\s*+"
+    );
+    private static final JsonFactory DIAGNOSTIC_JSON = JsonFactory.builder()
+        // Existing diagnostics may include literal newlines in quoted values.
+        .enable(JsonReadFeature.ALLOW_UNESCAPED_CONTROL_CHARS)
+        .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(MAX_DIAGNOSTIC_JSON_DEPTH).build())
+        .build();
+
+    private static final String CONTAINER_SENSITIVE_KEYS =
+        "(?:" + SENSITIVE_HEADER_KEYS + "|" + SECRET_KEY_MATCHER + ")";
 
     private static final Pattern CONTAINER_KEY_PREFIX = Pattern.compile(
-        "(?i)[\"']?" + ALL_SENSITIVE_KEYS + "[\"']?\\s*+[:=]\\s*+(?=[\\[{])"
+        "(?i)[\"']?" + CONTAINER_SENSITIVE_KEYS + "[\"']?\\s*+[:=]\\s*+(?=[\\[{])"
     );
 
     private static final List<RedactionRule> RULES = buildRules();
@@ -71,11 +91,78 @@ public final class SensitiveDataRedactor {
         if (input == null || input.isEmpty()) {
             return input;
         }
-        String sanitized = redactContainerValues(input);
+        String sanitized = redactContainerValues(redactAiPayloads(input));
         for (RedactionRule rule : RULES) {
             sanitized = rule.pattern().matcher(sanitized).replaceAll(rule.replacement());
         }
         return sanitized;
+    }
+
+    private static String redactAiPayloads(String input) {
+        boolean startsWithJson = JSON_ROOT.matcher(input).lookingAt();
+        if (startsWithJson) {
+            String redactedJson = redactJsonAiPayloads(input);
+            if (redactedJson != null) {
+                return redactedJson;
+            }
+        }
+
+        Matcher field = TEXT_AI_FIELD.matcher(input);
+        if (!field.find()) {
+            return input;
+        }
+        // A free-text field can contain quotes and brackets without ending the payload.
+        boolean incompleteJsonField = startsWithJson && "\"".equals(field.group("keyQuote"))
+            && ":".equals(field.group("separator"));
+        return input.substring(0, field.end()) + (incompleteJsonField ? JSON_REDACTED_VALUE : REDACTED_PLACEHOLDER);
+    }
+
+    private static String redactJsonAiPayloads(String input) {
+        int firstSensitiveValue = -1;
+        try (JsonParser parser = DIAGNOSTIC_JSON.createParser(input)) {
+            parser.nextToken(); // The caller identified the opening object or array.
+            StringBuilder output = null;
+            int cursor = 0;
+            int depth = 1;
+            JsonToken token;
+            while ((token = parser.nextToken()) != null) {
+                if (depth == 0) {
+                    break; // A second root value is outside the JSON frame.
+                }
+                boolean sensitiveProperty = token == JsonToken.PROPERTY_NAME
+                    && JSON_AI_FIELD.matcher(parser.currentName()).find();
+                if (sensitiveProperty) {
+                    token = parser.nextToken();
+                }
+                if (sensitiveProperty
+                    || (token == JsonToken.VALUE_STRING && TEXT_AI_FIELD.matcher(parser.getString()).find())) {
+                    int start = (int) parser.currentTokenLocation().getCharOffset();
+                    if (firstSensitiveValue < 0) {
+                        firstSensitiveValue = start;
+                    }
+                    if (token.isStructStart()) {
+                        parser.skipChildren();
+                    } else {
+                        parser.finishToken();
+                    }
+                    if (output == null) {
+                        output = new StringBuilder(input.length());
+                    }
+                    output.append(input, cursor, start).append(JSON_REDACTED_VALUE);
+                    cursor = (int) parser.currentLocation().getCharOffset();
+                } else if (token.isStructStart()) {
+                    depth++;
+                } else if (token.isStructEnd()) {
+                    depth--;
+                }
+            }
+            if (depth == 0 && token == null) {
+                return output == null ? input : output.append(input, cursor, input.length()).toString();
+            }
+        } catch (JacksonException ignored) {
+            // An invalid document cannot establish where the diagnostic payload ends.
+        }
+        return firstSensitiveValue < 0 ? null : input.substring(0, firstSensitiveValue) + JSON_REDACTED_VALUE;
     }
 
     private static String redactContainerValues(String input) {
@@ -94,7 +181,7 @@ public final class SensitiveDataRedactor {
             }
             int valueEnd = findContainerEnd(input, valueStart);
             out.append(input, cursor, valueStart);
-            out.append('"').append(REDACTED_PLACEHOLDER).append('"');
+            out.append(JSON_REDACTED_VALUE);
             cursor = valueEnd;
             searchFrom = valueEnd;
         }
@@ -160,7 +247,6 @@ public final class SensitiveDataRedactor {
             Pattern.compile("(?i)\\b((?:bearer|basic)\\s+)([A-Za-z0-9._~+/=-]{8,})"),
             "$1" + REDACTED_PLACEHOLDER
         ));
-        rules.addAll(keyValueRules(AI_PAYLOAD_KEYS, UNQUOTED_LINE_VALUE));
         rules.addAll(keyValueRules(SECRET_KEY_MATCHER, UNQUOTED_SCALAR_VALUE));
         return List.copyOf(rules);
     }

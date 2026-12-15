@@ -3,6 +3,7 @@ package com.tagsflow.backend;
 import com.tagsflow.backend.configuration.FoundationSecurityProperties;
 import com.tagsflow.backend.configuration.MissingRequiredSecretException;
 import com.tagsflow.backend.configuration.MissingRequiredSecretFailureAnalyzer;
+import com.tagsflow.backend.configuration.RequiredSecretsValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.WebApplicationType;
@@ -11,20 +12,26 @@ import org.springframework.boot.diagnostics.FailureAnalysis;
 import org.springframework.boot.diagnostics.FailureAnalyzer;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.PropertiesLoaderUtils;
+import org.springframework.mock.env.MockEnvironment;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 @ExtendWith(OutputCaptureExtension.class)
 class SecretFailFastStartupTest {
+
+    private static final String STRICT_SECRETS_PROPERTY = FoundationSecurityProperties.PREFIX + ".strict-secrets";
 
     @Test
     void registersMissingRequiredSecretFailureAnalyzerInSpringFactories() throws IOException {
@@ -68,6 +75,64 @@ class SecretFailFastStartupTest {
         assertThat(analysis.getAction())
             .isNotBlank()
             .contains("environment variables");
+    }
+
+    @Test
+    void requiresSecretsWhenProdIsActiveRegardlessOfConfigurationPrecedence() {
+        String fixtureValue = "diagnostic-fixture-value";
+        MockEnvironment env = new MockEnvironment()
+            .withProperty(STRICT_SECRETS_PROPERTY, "true")
+            .withProperty(FoundationSecurityProperties.DATABASE_PASSWORD_PROPERTY, fixtureValue)
+            .withProperty(FoundationSecurityProperties.SESSION_SECRET_PROPERTY, fixtureValue)
+            .withProperty(FoundationSecurityProperties.KEYCLOAK_CLIENT_SECRET_PROPERTY, fixtureValue);
+        env.setActiveProfiles("prod", "local");
+        env.getPropertySources().addFirst(
+            new MapPropertySource("explicitPreferences", Map.of(STRICT_SECRETS_PROPERTY, "false"))
+        );
+
+        Throwable failure = catchThrowable(() -> new RequiredSecretsValidator().validate(env));
+
+        assertThat(failure).isInstanceOfSatisfying(MissingRequiredSecretException.class, cause ->
+            assertThat(cause.getMissingPropertyKeys())
+                .containsExactly(FoundationSecurityProperties.ENCRYPTION_MASTER_KEY_PROPERTY)
+        );
+        FailureAnalysis analysis = new MissingRequiredSecretFailureAnalyzer().analyze(failure);
+        assertThat(analysis).isNotNull();
+        assertThat(analysis.getDescription())
+            .contains(FoundationSecurityProperties.ENCRYPTION_MASTER_KEY_PROPERTY)
+            .doesNotContain(fixtureValue);
+        assertThat(analysis.getAction()).doesNotContain(fixtureValue);
+        assertThat(failure).hasMessageNotContaining(fixtureValue);
+    }
+
+    @Test
+    void requiresSecretsWhenProdIsTheEffectiveDefaultProfile() {
+        MockEnvironment env = new MockEnvironment().withProperty(STRICT_SECRETS_PROPERTY, "false");
+        env.setDefaultProfiles("prod");
+
+        assertThat(catchThrowable(() -> new RequiredSecretsValidator().validate(env)))
+            .isInstanceOfSatisfying(MissingRequiredSecretException.class, cause ->
+                assertThat(cause.getMissingPropertyKeys())
+                    .contains(FoundationSecurityProperties.ENCRYPTION_MASTER_KEY_PROPERTY)
+            );
+    }
+
+    @Test
+    void usesTheOptInSettingOutsideProduction() {
+        MockEnvironment env = new MockEnvironment().withProperty(STRICT_SECRETS_PROPERTY, "false");
+        env.setDefaultProfiles("prod");
+        env.setActiveProfiles("local");
+        RequiredSecretsValidator validator = new RequiredSecretsValidator();
+
+        assertThatCode(() -> validator.validate(env)).doesNotThrowAnyException();
+
+        env.setProperty(STRICT_SECRETS_PROPERTY, "true");
+
+        assertThat(catchThrowable(() -> validator.validate(env)))
+            .isInstanceOfSatisfying(MissingRequiredSecretException.class, cause ->
+                assertThat(cause.getMissingPropertyKeys())
+                    .contains(FoundationSecurityProperties.ENCRYPTION_MASTER_KEY_PROPERTY)
+            );
     }
 
     @Test
@@ -273,8 +338,10 @@ class SecretFailFastStartupTest {
                 .close()
         );
 
-        assertThat(failure).isInstanceOf(IllegalStateException.class);
-        assertThat(failure.getMessage()).doesNotContain(sentinelSecret);
+        assertThat(failure)
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("'prod' and 'compat'")
+            .hasMessageNotContaining(sentinelSecret);
         assertThat(output.getAll()).doesNotContain(sentinelSecret);
     }
 

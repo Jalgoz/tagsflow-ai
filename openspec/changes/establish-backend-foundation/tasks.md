@@ -3,7 +3,7 @@
 - [x] 1.1 Create the Java 17 Maven Wrapper project baseline (`com.tagsflow:tagsflow-backend`, root package `com.tagsflow.backend`) with Surefire (`*Test`) / Failsafe (`*IT`) separation and declare the approved target dependency matrix without selecting an undocumented fallback.
 - [x] 1.2 Create the Spring Boot modular-monolith bootstrap and the 11 named module seams (`package-info.java` with `@ApplicationModule`): 9 hexagonal business modules (`identity`, `workspace`, `project`, `workitem`, `catalog`, `insights`, `ai`, `migration`, `audit`) plus `shared` (`OPEN`) and `configuration`, without business entities, endpoints, or Flyway business migrations.
 - [x] 1.3 Add Spring Modulith module-boundary verification and ArchUnit domain-purity tests (using `allowEmptyShould(true)` for empty Phase 2 business packages) plus dedicated negative test fixtures proving forbidden cross-module access and forbidden domain-framework imports fail verification.
-- [x] 1.4 Add safe profile/configuration structure (`default`, `local`, `compat`/`test`, `prod`), `.env.example` non-secret placeholders, ignored `.env` rules, and `@Validated` `@ConfigurationProperties` + `FailureAnalyzer` safe missing-secret fail-fast behavior with tests.
+- [x] 1.4 Add safe profile/configuration structure (`default`, `local`, `compat`/`test`, `prod`), `.env.example` non-secret placeholders, ignored `.env` rules, and early secret validation through `RequiredSecretsValidator`, `@ConfigurationProperties`, and a safe `FailureAnalyzer`. Test mandatory validation in `prod` and opt-in strict validation in other profiles.
 
 ## 2. Compatibility gate implementation
 

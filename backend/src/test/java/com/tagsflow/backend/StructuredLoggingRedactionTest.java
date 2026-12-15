@@ -153,6 +153,106 @@ class StructuredLoggingRedactionTest {
     }
 
     @Test
+    void redactsEntireMultilineAiPayloadsInMessagesAndExceptions() throws Exception {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        LoggerContext context = (LoggerContext) LoggerFactory.getILoggerFactory();
+        Logger logger = context.getLogger("com.tagsflow.backend.test.multiline-redaction");
+        logger.setAdditive(false);
+        logger.setLevel(Level.INFO);
+
+        OutputStreamAppender<ILoggingEvent> appender = createJsonAppender(context, buffer);
+        logger.addAppender(appender);
+        try {
+            MDC.put(CorrelationContext.CORRELATION_ID_MDC_KEY, "corr-multiline-01");
+            MDC.put(CorrelationContext.OUTCOME_MDC_KEY, "FAILURE");
+
+            logger.error(
+                "AI request rawPrompt=Sketch a lighthouse\n\nUse violet lanterns",
+                new IllegalStateException("AI response rawResponse=A silver lighthouse\r\nWith a glass staircase")
+            );
+        } finally {
+            MDC.clear();
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+
+        String rawOutput = buffer.toString(StandardCharsets.UTF_8);
+        assertThat(rawOutput)
+            .doesNotContain("Sketch a lighthouse", "Use violet lanterns", "A silver lighthouse", "With a glass staircase")
+            .endsWith("\n");
+        String event = rawOutput.substring(0, rawOutput.length() - 1);
+        assertThat(event).doesNotContain("\n", "\r");
+
+        JsonNode parsed = objectMapper.readTree(event);
+        assertThat(parsed.get("correlationId").asString()).isEqualTo("corr-multiline-01");
+        assertThat(parsed.get("outcome").asString()).isEqualTo("FAILURE");
+        assertThat(parsed.get("message").asString())
+            .isEqualTo("AI request rawPrompt=" + SensitiveDataRedactor.REDACTED_PLACEHOLDER);
+        assertThat(parsed.get("exception").get("type").asString()).isEqualTo(IllegalStateException.class.getName());
+        assertThat(parsed.get("exception").get("message").asString())
+            .isEqualTo("AI response rawResponse=" + SensitiveDataRedactor.REDACTED_PLACEHOLDER);
+    }
+
+    @Test
+    void redactsLongUnquotedAiPayloadsThroughTheEndOfTheEventAndRemainsIdempotent() {
+        String logMessage = "AI request prompt=" + "a fictional line\r\n".repeat(5_000) + "the last line";
+
+        assertTimeoutPreemptively(Duration.ofSeconds(1), () -> {
+            String redacted = SensitiveDataRedactor.redact(logMessage);
+            assertThat(redacted).isEqualTo("AI request prompt=" + SensitiveDataRedactor.REDACTED_PLACEHOLDER);
+            assertThat(SensitiveDataRedactor.redact(redacted)).isEqualTo(redacted);
+        });
+    }
+
+    @Test
+    void redactsFreeTextAiPayloadsThatStartWithQuotedOrBracketedText() {
+        for (String value : List.of(
+            "\"Scene one\"\nA violet lighthouse",
+            "'Scene two'\r\nA glass staircase",
+            "[\"Scene three\"]\nA silver lantern",
+            "{\"scene\":4}\r\nA map of the harbor"
+        )) {
+            assertThat(SensitiveDataRedactor.redact("AI response rawResponse=" + value))
+                .isEqualTo("AI response rawResponse=" + SensitiveDataRedactor.REDACTED_PLACEHOLDER);
+        }
+
+        String jsonWithContinuation = "{\"rawPrompt\":\"Scene five\",\"status\":200}\nA paper boat";
+        assertThat(SensitiveDataRedactor.redact(jsonWithContinuation))
+            .isEqualTo("{\"rawPrompt\":\"" + SensitiveDataRedactor.REDACTED_PLACEHOLDER + "\"");
+    }
+
+    @Test
+    void keepsValidJsonAndSiblingMetadataWhenRedactingNativeAiScalars() {
+        String event = "{\"rawPrompt\":true, \"rawResponse\":-12.5e2, \"systemPrompt\":null, \"status\":200}";
+
+        String redacted = SensitiveDataRedactor.redact(event);
+        assertThat(redacted)
+            .doesNotContain("true", "-12.5e2", "null")
+            .contains("\"status\":200");
+        JsonNode parsed = objectMapper.readTree(redacted);
+        for (String key : List.of("rawPrompt", "rawResponse", "systemPrompt")) {
+            assertThat(parsed.get(key).asString()).isEqualTo(SensitiveDataRedactor.REDACTED_PLACEHOLDER);
+        }
+        assertThat(parsed.get("status").asInt()).isEqualTo(200);
+        assertThat(SensitiveDataRedactor.redact(redacted)).isEqualTo(redacted);
+    }
+
+    @Test
+    void redactsAnAiLabelInsideAJsonMessageAndKeepsOnlyVerifiedSiblings() {
+        String event = "{\"message\":\"AI response rawResponse=Scene six\\nLanterns on the pier\",\"status\":200}";
+
+        String redacted = SensitiveDataRedactor.redact(event);
+        JsonNode parsed = objectMapper.readTree(redacted);
+        assertThat(parsed.get("message").asString()).isEqualTo(SensitiveDataRedactor.REDACTED_PLACEHOLDER);
+        assertThat(parsed.get("status").asInt()).isEqualTo(200);
+        assertThat(SensitiveDataRedactor.redact(redacted)).isEqualTo(redacted);
+
+        String withContinuation = event + "\r\nA paper boat";
+        assertThat(SensitiveDataRedactor.redact(withContinuation))
+            .isEqualTo("{\"message\":\"" + SensitiveDataRedactor.REDACTED_PLACEHOLDER + "\"");
+    }
+
+    @Test
     void logbackSpringXmlWiresStructuredJsonLogEncoderOnConsoleAppender() throws Exception {
         URL logbackConfig = getClass().getClassLoader().getResource("logback-spring.xml");
         assertThat(logbackConfig)
@@ -449,8 +549,8 @@ class StructuredLoggingRedactionTest {
             .isEqualTo("{\"rawPrompt\": \"[REDACTED]\"")
             .doesNotContain("truncatedSecret");
 
-        String deeplyNested =
-            "{\"rawPrompt\":" + "[{".repeat(2_500) + "\"deepSecret99\"" + "}]".repeat(2_500) + ",\"status\":200}";
+        String deeplyNested = "{\"rawPrompt\":" + "[{\"item\":".repeat(2_500)
+            + "\"deepSecret99\"" + "}]".repeat(2_500) + ",\"status\":200}";
         assertTimeoutPreemptively(Duration.ofSeconds(1), () -> {
             String redactedNested = SensitiveDataRedactor.redact(deeplyNested);
             assertThat(redactedNested)
