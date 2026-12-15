@@ -77,3 +77,42 @@ test('runs all gates when a shallow checkout cannot compare its history to main'
   assert.match(result.stdout, /FAIL\s+frontend-deps/);
   assert.equal(result.status, 1);
 });
+
+const runHookGuard = (toolCall) => {
+  const res = spawnSync(process.execPath, ['scripts/harness/hook-guard.mjs'], {
+    input: JSON.stringify({ toolCall }),
+    encoding: 'utf8',
+  });
+  assert.equal(res.status, 0);
+  return JSON.parse(res.stdout.trim());
+};
+
+const runCmdGuard = (commandLine) => runHookGuard({ name: 'run_command', args: { CommandLine: commandLine } });
+const runFileGuard = (toolName, targetPath) => runHookGuard({ name: toolName, args: { Path: targetPath } });
+
+test('hook-guard blocks hanging PowerShell 5.1 commands and allows safe alternatives', () => {
+  assert.equal(runCmdGuard('Invoke-WebRequest -Uri https://example.com -Method Head').decision, 'deny');
+  assert.equal(runCmdGuard('$r = Invoke-WebRequest https://example.com').decision, 'deny');
+  assert.equal(runCmdGuard('(Invoke-WebRequest https://example.com).StatusCode').decision, 'deny');
+  assert.equal(runCmdGuard('iwr https://example.com').decision, 'deny');
+  assert.equal(runCmdGuard('wget https://example.com').decision, 'deny');
+  assert.equal(runCmdGuard('Read-Host "enter value"').decision, 'deny');
+  assert.equal(runCmdGuard('$x = Read-Host "enter value"').decision, 'deny');
+  assert.equal(runCmdGuard('Get-Credential').decision, 'deny');
+  assert.equal(runCmdGuard('Get-Process | Out-GridView').decision, 'deny');
+  assert.equal(runCmdGuard('pause').decision, 'deny');
+
+  assert.equal(runCmdGuard('Invoke-WebRequest -Uri https://example.com -UseBasicParsing -TimeoutSec 10').decision, 'allow');
+  assert.equal(runCmdGuard('curl.exe -fsS --max-time 10 https://example.com').decision, 'allow');
+  assert.equal(
+    runCmdGuard('git commit -m "chore(harness): block Invoke-WebRequest and Read-Host"').decision,
+    'allow',
+  );
+});
+
+test('hook-guard blocks hyphenated .env secret variants while allowing .env.example', () => {
+  assert.equal(runFileGuard('read_file', 'backend/.env-prod').decision, 'deny');
+  assert.equal(runFileGuard('read_file', '.env-local').decision, 'deny');
+  assert.equal(runCmdGuard('Get-Content backend/.env-prod').decision, 'deny');
+  assert.equal(runFileGuard('read_file', 'backend/.env.example').decision, 'allow');
+});

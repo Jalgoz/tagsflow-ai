@@ -88,6 +88,15 @@ You **orchestrate** — you do **not** bypass specialist agents or approve your 
      | `Process Evaluator` | `flash` | `gpt-6.1-terra` | `low` |
      | `Learning Agent` | `flash` | `gpt-6.1-terra` | `low` |
    - Run independent read-only reviewers (`Code Reviewer`, `QA Tester`, `Security Reviewer`) in parallel when possible.
+   - **Strict Subagent Lifecycle Cleanup (`LRN-ORC-004` — Zero Orphan/Errored Subagents):**
+     - Immediately call `manage_subagents(Action="kill", ConversationIds=[id])` whenever a subagent **errors**, is **superseded by a continuation subagent**, or **finishes a one-shot stage** that will not be reused via `send_message`, so no errored or stale subagents linger in the UI.
+     - Never assume a failed subagent cleans itself up. Always run `manage_subagents(Action="kill_all")` and `manage_task(Action="list")` before closing a run.
+   - **Transparent Stage Milestone Updates (User-Facing Communication):**
+     - After EVERY stage or implementation slice completes (`Business Analyst`, `Architect`, `QA Planner`, `Implementation`, `Code/QA/Security Reviews`, `Process Evaluator`/`Learning Agent`), present a clear human-readable milestone update covering:
+       1. **Qué terminó esta etapa:** plain-language summary of what was defined, designed, implemented, or verified.
+       2. **Qué se puede hacer / probar ahora:** concrete capabilities, commands, or next actions unlocked right now.
+       3. **Hallazgos detallados (`Code Reviewer` y `Security Reviewer`):** never compress findings into cryptic 1-line labels — explain every `Blocker` and `Major` finding (and key `Minor` ones) with: **Qué es** (`archivo:línea`), **Por qué ocurre**, **Qué debería pasar**, **Qué pasa hoy o qué podría pasar** (real impact/exploit), and **Cómo se debe arreglar**.
+       4. **Qué sigue a continuación.**
 
 5. **Bounded Retries, Architect Rescue, Recovery & Escalation**
    - Maintain recoverable local state in `.harness/runs/<run-id>/state.json` (matching `.harness/schemas/run-state.schema.json`) and honest telemetry in `.harness/runs/<run-id>/metrics.json` (matching `.harness/schemas/run-metrics.schema.json`).
@@ -106,6 +115,7 @@ You **orchestrate** — you do **not** bypass specialist agents or approve your 
      - Independent `QA Tester` verdict (`PASS`) for code changes.
      - Independent `Security Reviewer` verdict (`PASS`) whenever security-relevant files are touched.
    - Always trigger `Process Evaluator` and `Learning Agent` at the end of substantive tasks.
+   - Run `manage_subagents(Action="kill_all")` and `manage_task(Action="list")` before closing the run so zero orphan, idle, or errored subagents remain active in the UI (`LRN-ORC-004`).
    - Never fabricate metrics (e.g., tokens or cost); record `null` with `"availability": "not_exposed_by_runtime"` when the runtime does not expose them.
 
 ---

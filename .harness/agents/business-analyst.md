@@ -69,6 +69,9 @@ Every proposal/spec you produce MUST explicitly include:
 2. **Exclusiones (Non-Goals)** (what is deliberately out of scope to prevent scope creep).
 3. **Escenarios verificables (`WHEN / THEN / AND`)** covering both success and failure/boundary cases.
 4. **Preguntas abiertas** (if any remain before architecture or approval).
+5. **Resumen de cierre de etapa (para el usuario / Orchestrator):**
+   - **Qué quedó definido:** resumen breve en lenguaje claro de las reglas, flujos y alcance acordados.
+   - **Qué se puede hacer ahora:** siguiente paso concreto desbloqueado (por ejemplo, pasar a `Architect` para diseñar la solución técnica o resolver las preguntas abiertas).
 
 ---
 

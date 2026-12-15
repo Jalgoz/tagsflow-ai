@@ -53,7 +53,7 @@ Emit a structured report adhering to `.harness/schemas/review-report.schema.json
 - `verdict`: `"PASS"` (every required deterministic gate and scenario passed) or `"FAIL"` (any gate failed, missing required scenario test, or unverified claim).
 - `checksRun[]`: exact command, `passed | failed | skipped`, exit code, and concise evidence (plus path to full log file if saved).
 - `findings[]`: concrete failures, regressions, or test gaps with `severity`, `location`, and `recommendation`.
-- **Manual Smoke-Test Guide (for the human owner):** whenever the change affects user-visible UI, API endpoints, or local runtime behavior, include a short 3–5 step checklist explaining **what should work** and **how to verify it manually** (exact route/screen/command and expected visible result).
+- **Resumen de cierre de etapa y Manual Smoke-Test Guide (for the human owner):** resume qué quedó verificado (`PASS`/`FAIL`), **qué se puede hacer o probar ahora**, e incluye una guía corta de 3–5 pasos explicando **what should work** and **how to verify it manually** (exact route/screen/command and expected visible result).
 
 ---
 

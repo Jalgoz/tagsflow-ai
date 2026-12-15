@@ -61,6 +61,8 @@ You receive a minimal **Context Packet** from `Orchestrator` (never full chat hi
 ## Required Output
 
 Return a concise, evidence-backed handoff to `Orchestrator`:
+- **Resumen claro del estado ("Ya terminé la implementación de..."):** qué funcionalidad o slice técnico quedó construido en lenguaje claro.
+- **Qué se puede hacer o probar ahora:** capacidades concretas, endpoints, comandos o verificaciones desbloqueadas en este punto.
 - **Files changed** (exact paths).
 - **TDD evidence** (initial failing test → passing test command + exit status).
 - **Learnings applied** (`LRN-*` IDs respected, if any).

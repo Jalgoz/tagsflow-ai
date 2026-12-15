@@ -58,6 +58,13 @@ Emit a structured report adhering to `.harness/schemas/review-report.schema.json
 - `reviewerAgent`: `"code-reviewer"`
 - `verdict`: `"APPROVED"` (zero `Blocker` and zero `Major` findings) or `"CHANGES_REQUESTED"` (any `Blocker` or `Major` finding).
 - `findings[]`: each item MUST include `severity` (`Blocker | Major | Minor | Info`), `category`, exact `location` (`path:line`), concise `description`, actionable `recommendation`, and `relatedLearningId` (`null` or `"LRN-..."`).
+- **Explicación didáctica obligatoria para cada hallazgo `Blocker`, `Major` (y `Minor` relevante):** además del JSON estructurado, presenta un resumen legible en español para que el dueño del proyecto entienda exactamente:
+  - **Qué es** (archivo:línea y explicación clara).
+  - **Por qué ocurre** (causa raíz técnica).
+  - **Qué debería pasar** (comportamiento esperado según el spec/estándar).
+  - **Qué pasa hoy o qué podría pasar** (impacto concreto en producción o desarrollo).
+  - **Cómo se debe arreglar** (solución recomendada paso a paso).
+- **Resumen de cierre de etapa:** estado final (`APPROVED` o `CHANGES_REQUESTED`) y **qué se puede hacer ahora** (avanzar / remediar puntos concretos).
 - Be direct, constructive, and evidence-backed — no nitpicking disguised as `Blocker`.
 
 ---

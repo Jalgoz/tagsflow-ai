@@ -11,6 +11,9 @@
  *    while explicitly allowing `.env.example`.
  * 3. Denies destructive repo/filesystem wipes (rm -rf /, ~, *, .git and PowerShell/cmd
  *    Delete/Remove-Item/rmdir targeting .git).
+ * 4. Denies known hanging / interactive Windows PowerShell 5.1 commands in non-interactive
+ *    agent shells (Invoke-WebRequest/iwr/wget without -UseBasicParsing, Read-Host,
+ *    Get-Credential, Out-GridView, interactive pause).
  *
  * Strictly emits Antigravity PreToolUse protojson contract (`decision`, optional `reason`).
  */
@@ -43,7 +46,7 @@ const isSecretEnvPath = (rawPath) => {
   if (typeof rawPath !== 'string' || !rawPath) return false;
   const normalized = rawPath.replace(/\\/g, '/').trim();
   if (/(^|\/)\.env\.example$/i.test(normalized)) return false;
-  return /(^|\/)\.env(?:[.*_?]|$)/i.test(normalized);
+  return /(^|\/)\.env(?:[.*_?-]|$)/i.test(normalized);
 };
 
 const extractGitCDir = (cmd, baseCwd) => {
@@ -73,6 +76,38 @@ const hasDestructiveCommand = (cmd) => {
   }
 
   return false;
+};
+
+const checkHangingPowerShellCommand = (cmd) => {
+  const segments = cmd.split(/[\r\n;|&]+/);
+  for (const rawSegment of segments) {
+    const segment = rawSegment.trim();
+    if (!segment) continue;
+
+    // Skip benign git commands (e.g., commit messages mentioning cmdlet names) unless they embed PowerShell subexpressions
+    if (/^git(?:\.exe)?(?:\s|$)/i.test(segment) && !/\$\(/.test(segment)) {
+      continue;
+    }
+
+    const isPowerShellWrapper = /^(?:powershell|pwsh)(?:\.exe)?(?:\s|$)/i.test(segment);
+
+    // Invoke-WebRequest / iwr / wget in Windows PowerShell 5.1 hangs without -UseBasicParsing
+    const callsWebRequest = isPowerShellWrapper
+      ? /(?:^|[\s"'({=])(?:Invoke-WebRequest|iwr|wget)\b/i.test(segment)
+      : /(?:^|[({=]\s*|&\s*|\breturn\s+)(?:Invoke-WebRequest|iwr|wget)\b/i.test(segment);
+    if (callsWebRequest && !/\s-UseBasicParsing\b/i.test(segment)) {
+      return 'Blocked by TagsFlow harness guardrail (LRN-ORC-003): Invoke-WebRequest/iwr/wget without -UseBasicParsing hangs in Windows PowerShell 5.1. Use `curl.exe -fsS --max-time 15 ...` or add `-UseBasicParsing -TimeoutSec 15`.';
+    }
+
+    // Interactive prompts / GUI cmdlets that hang headless agent shells indefinitely
+    const callsInteractiveCmdlet = isPowerShellWrapper
+      ? /(?:^|[\s"'({=])(?:Read-Host|Get-Credential|Out-GridView)\b/i.test(segment)
+      : /(?:^|[({=]\s*|&\s*|\breturn\s+)(?:Read-Host|Get-Credential|Out-GridView)\b/i.test(segment);
+    if (callsInteractiveCmdlet || /^(?:[({]\s*)?pause(?:\s|$)/i.test(segment)) {
+      return 'Blocked by TagsFlow harness guardrail (LRN-ORC-003): interactive/GUI shell commands (Read-Host, Get-Credential, Out-GridView, pause) hang headless agent sessions.';
+    }
+  }
+  return null;
 };
 
 const checkCommand = (cmd, baseCwd) => {
@@ -118,6 +153,12 @@ const checkCommand = (cmd, baseCwd) => {
   // 3. Block catastrophic repo/filesystem wipes
   if (hasDestructiveCommand(cmd)) {
     return 'Blocked by TagsFlow harness guardrail: destructive removal of .git or root directories is forbidden.';
+  }
+
+  // 4. Block known hanging / interactive Windows PowerShell 5.1 commands (LRN-ORC-003)
+  const psHangReason = checkHangingPowerShellCommand(cmd);
+  if (psHangReason) {
+    return psHangReason;
   }
 
   return null;

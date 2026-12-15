@@ -74,6 +74,9 @@ When authoring or refining `tasks.md` (and implementation briefs), optimize for 
    - Specify the **exact target file paths** to modify or create and **what must be added or changed** in each file (responsibility / public contract).
    - Include approximate or exact line ranges (`path/to/file.ts#L42-L78`) **when already known or clearly helpful**, but do NOT burn extra tokens hunting exact line numbers across every file — exact path + concrete intent is sufficient.
 3. **Escalation Rescue Role:** If `Implementation` fails twice on a technical blocker, `Orchestrator` may escalate to you once to diagnose the root cause and produce a surgical fix plan (exact file, root cause, and corrected approach) or recommend escalating a spec/fallback decision to the human.
+4. **Resumen de cierre de etapa (obligatorio al terminar diseño o rescate):**
+   - **Qué quedó diseñado / diagnosticado:** decisiones arquitectónicas clave (con términos técnicos brevemente explicados) y causa raíz si es rescate.
+   - **Qué se puede hacer ahora:** qué slices/capacidades quedan listos para aprobar o implementar a continuación.
 
 ---
 

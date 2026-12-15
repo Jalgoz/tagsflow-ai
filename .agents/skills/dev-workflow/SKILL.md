@@ -51,6 +51,8 @@ Aprobación: <human approval checkpoints>
 2. Follow `.harness/agents/orchestrator.md` for model selection (`inherit` / `flash` in Antigravity; `gpt-6.1-terra` / `gpt-6.2-sol` / `gpt-6-luna` + reasoning effort in Codex).
 3. For tickets touching 10–20 files, dispatch cohesive `Implementation` subagent slices (~1–3 files per slice as a soft guideline; 4–5 acceptable when tightly coupled).
 4. Pass every subagent a closed **Context Packet** (never the full chat history). Run independent read-only reviewers (`Code Reviewer`, `QA Tester`, `Security Reviewer`) in parallel when possible.
+5. **Subagent cleanup (`LRN-ORC-004`):** Kill any subagent via `manage_subagents(Action="kill", ConversationIds=[id])` immediately when it errors, is replaced by a continuation subagent, or finishes a one-shot stage.
+6. **Milestone summary after every stage:** Report clearly to the user: (a) what the finished stage achieved, (b) **what can be done / tested right now**, (c) for `Code Reviewer` / `Security Reviewer` findings, explain each `Blocker`/`Major` clearly (**Qué es**, **Por qué ocurre**, **Qué debería pasar**, **Qué pasa o podría pasar**, **Cómo se debe arreglar**), and (d) what comes next.
 
 ## Step 5: Bounded Retries & Escalation Ladder
 
@@ -71,4 +73,5 @@ Before declaring ANY task complete:
 3. Confirm required human approvals were granted for critical changes or merges.
 4. Run `Process Evaluator` and `Learning Agent` (recording any new/deduplicated learnings and surfacing promotion proposals without auto-applying them).
 5. Finalize `.harness/runs/<run-id>/metrics.json` honestly: record measured durations, retries, and gate results; set unavailable runtime metrics (`tokenUsage`) to `null` with `"availability": "not_exposed_by_runtime"`.
-6. Present a concise final summary with files changed, gate results, manual smoke-test steps (from `QA Tester`), and any pending learning proposals.
+6. Terminate all remaining subagents (`manage_subagents(Action="kill_all")`) and verify zero orphan background tasks (`manage_task(Action="list")`) so no idle/errored subagents linger in the UI (`LRN-ORC-004`).
+7. Present a concise final summary with files changed, gate results, **what can now be done**, manual smoke-test steps (from `QA Tester`), and any pending learning proposals.
