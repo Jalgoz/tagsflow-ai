@@ -3,8 +3,15 @@ package com.tagsflow.backend.configuration;
 import org.springframework.boot.diagnostics.AbstractFailureAnalyzer;
 import org.springframework.boot.diagnostics.FailureAnalysis;
 
+/**
+ * Spring Boot failure analyzer that turns {@link MissingRequiredSecretException}
+ * into a clear startup diagnostic message without revealing secret values.
+ */
 public class MissingRequiredSecretFailureAnalyzer extends AbstractFailureAnalyzer<MissingRequiredSecretException> {
 
+    /**
+     * Builds the startup failure description and recommended action using only the missing property names.
+     */
     @Override
     protected FailureAnalysis analyze(Throwable rootFailure, MissingRequiredSecretException cause) {
         String missingKeys = String.join(", ", cause.getMissingPropertyKeys());

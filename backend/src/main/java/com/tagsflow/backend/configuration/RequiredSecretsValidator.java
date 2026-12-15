@@ -15,6 +15,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
+/**
+ * Early startup validator ({@link BeanFactoryPostProcessor}) that stops the app in production
+ * or when {@code strict-secrets=true} if required secrets are missing or if {@code prod} and {@code compat} profiles are combined.
+ */
 public class RequiredSecretsValidator implements BeanFactoryPostProcessor, EnvironmentAware, PriorityOrdered {
 
     private static final String PROD_PROFILE = "prod";
@@ -33,6 +37,9 @@ public class RequiredSecretsValidator implements BeanFactoryPostProcessor, Envir
         return Ordered.HIGHEST_PRECEDENCE;
     }
 
+    /**
+     * Runs secret validation before application beans are instantiated.
+     */
     @Override
     public void postProcessBeanFactory(ConfigurableListableBeanFactory beanFactory) {
         validate(Objects.requireNonNull(
@@ -41,6 +48,9 @@ public class RequiredSecretsValidator implements BeanFactoryPostProcessor, Envir
         ));
     }
 
+    /**
+     * Checks active Spring profiles and binds {@link FoundationSecurityProperties} from the {@link Environment} to validate secrets.
+     */
     public void validate(Environment env) {
         String[] activeProfiles = env.getActiveProfiles();
         String[] effectiveProfiles = activeProfiles.length == 0 ? env.getDefaultProfiles() : activeProfiles;
@@ -56,10 +66,16 @@ public class RequiredSecretsValidator implements BeanFactoryPostProcessor, Envir
         validate(properties, productionProfile);
     }
 
+    /**
+     * Validates a {@link FoundationSecurityProperties} instance directly outside the production profile.
+     */
     public void validate(FoundationSecurityProperties properties) {
         validate(properties, false);
     }
 
+    /**
+     * Checks all required secrets when either {@code productionProfile} or {@code strictSecrets} is enabled.
+     */
     private void validate(FoundationSecurityProperties properties, boolean productionProfile) {
         if (!productionProfile && !properties.strictSecrets()) {
             return;
@@ -92,6 +108,9 @@ public class RequiredSecretsValidator implements BeanFactoryPostProcessor, Envir
         }
     }
 
+    /**
+     * Checks that a secret value is not null, blank, or starting with the {@code change-me-} placeholder prefix.
+     */
     private static void requireValidSecret(String propertyKey, String value, List<String> invalidKeys) {
         if (!StringUtils.hasText(value)) {
             invalidKeys.add(propertyKey);

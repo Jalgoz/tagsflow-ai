@@ -13,6 +13,10 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Logback encoder that writes each log event as a single structured JSON line,
+ * adding MDC fields ({@code correlationId}, {@code traceId}, {@code spanId}) and redacting secrets automatically.
+ */
 public class StructuredJsonLogEncoder extends EncoderBase<ILoggingEvent> {
 
     private static final byte[] EMPTY_BYTES = new byte[0];
@@ -25,6 +29,9 @@ public class StructuredJsonLogEncoder extends EncoderBase<ILoggingEvent> {
         return EMPTY_BYTES;
     }
 
+    /**
+     * Serializes a Logback event into UTF-8 JSON with message, MDC, and exception text sanitized via {@link SensitiveDataRedactor}.
+     */
     @Override
     public byte[] encode(ILoggingEvent event) {
         if (event == null) {
@@ -67,6 +74,9 @@ public class StructuredJsonLogEncoder extends EncoderBase<ILoggingEvent> {
         return EMPTY_BYTES;
     }
 
+    /**
+     * Copies an MDC key into the JSON payload only when non-blank and after running the secret redactor.
+     */
     private static void putRedactedIfPresent(
         Map<String, Object> payload,
         String key,
