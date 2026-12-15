@@ -29,9 +29,10 @@ Stack-specific rules live in `frontend/AGENTS.md`, `backend/AGENTS.md`, and skil
 - **Never mutate input parameters** (objects, arrays, collections) passed into functions or components; return new values/copies or encapsulate state transitions explicitly inside domain aggregates.
 - Keep domain calculations pure and deterministic (no hidden wall-clock or random calls without injected clocks/providers).
 
-## 6. Strict Typing & Explicit Contracts
+## 6. Strict Typing, Explicit Contracts & Clear Documentation
 - Use strict, explicit types for all inputs, outputs, domain entities, and public interfaces (zero `any` in TypeScript, zero raw/untyped collections in Java).
 - Validate untrusted external data at the system boundary (Zod, Bean Validation, OpenAPI schemas) and convert it into strongly typed internal models immediately.
+- **Document classes and methods clearly:** Every production class, interface, record, enum, and non-trivial method/function MUST include concise Javadoc/JSDoc (`/** ... */`) in clear, plain B2-level English explaining its responsibility and behavior so any developer can immediately understand what each unit does. All code comments MUST be written in English.
 
 ## 7. Zero Duplicate Libraries & Lean Dependencies
 - **Audit existing manifests first:** Before adding or recommending any library, check `package.json`, `pom.xml`, or the project's dependency manifest.

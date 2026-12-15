@@ -10,8 +10,16 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+/**
+ * HTTP filter that creates or propagates {@code X-Correlation-Id} on every request,
+ * stores it in the logging MDC for traceability, and clears the context when the request finishes.
+ */
 public class CorrelationIdFilter extends OncePerRequestFilter {
 
+    /**
+     * Resolves the {@code correlationId} from the request header, sets it on MDC and the HTTP response,
+     * and cleans up MDC entries in a {@code finally} block.
+     */
     @Override
     protected void doFilterInternal(
         HttpServletRequest request,

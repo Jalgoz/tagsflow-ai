@@ -11,6 +11,7 @@ Load this checklist **only** when reviewing changes in `backend/`.
 
 ## Java Craft, Reuse & Dependencies (Major if violated)
 - [ ] Follows `.harness/engineering-standards.md` (SOLID/DIP, constructor injection — no field `@Autowired`, zero raw/untyped collections, zero magic strings/numbers — use enums/constants/typed properties).
+- [ ] Every production Java class, record, enum, and method includes concise Javadoc (`/** ... */`) in clear, plain B2-level English explaining its purpose and behavior (all code comments in English).
 - [ ] Immutable value objects/DTOs (Java `record` where appropriate); no hidden mutation of shared state or method parameters.
 - [ ] Reuses existing module/shared helpers rather than duplicating logic; extracts repeated non-trivial logic cleanly without polluting `shared` with business rules.
 - [ ] Checked `backend/pom.xml`: zero duplicate libraries or unapproved dependency drift.

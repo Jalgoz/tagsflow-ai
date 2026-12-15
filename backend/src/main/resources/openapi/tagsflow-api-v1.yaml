@@ -1,0 +1,292 @@
+openapi: 3.1.0
+info:
+  title: TagsFlow AI Cloud API
+  version: 1.0.0
+  description: >-
+    Canonical OpenAPI 3.1 contract for the TagsFlow AI Cloud MVP backend.
+    Phase 3 establishes shared error envelopes (RFC 9457 Problem Details),
+    primitive formats, closed enumerations, concurrency/idempotency primitives,
+    and standard problem responses without introducing premature business endpoints.
+servers:
+  - url: /api/v1
+    description: TagsFlow AI Cloud API v1 base path
+paths: {}
+components:
+  headers:
+    X-Correlation-Id:
+      description: Stable correlation identifier propagated across logs and Problem Details responses.
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+        pattern: "^[A-Za-z0-9._-]{1,64}$"
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated idempotency key for safe retries on critical write operations.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+      description: External resource identifier in canonical UUID format.
+    UtcTimestamp:
+      type: string
+      format: date-time
+      description: UTC timestamp formatted according to RFC 3339 (ISO-8601).
+    BusinessDate:
+      type: string
+      format: date
+      description: Calendar business date without time or timezone (YYYY-MM-DD).
+    ProjectStatus:
+      type: string
+      description: Lifecycle status of a TagsFlow project.
+      enum:
+        - active
+        - paused
+        - completed
+    WorkItemStatus:
+      type: string
+      description: Workflow column status of a TagsFlow work item.
+      enum:
+        - backlog
+        - todo
+        - in_progress
+        - blocked
+        - review
+        - done
+    Priority:
+      type: string
+      description: Priority level assigned to a TagsFlow work item.
+      enum:
+        - low
+        - medium
+        - high
+        - urgent
+    AiProviderType:
+      type: string
+      description: AI provider identifier. Only groq is implemented in Cloud MVP; openai and anthropic return 501 PROVIDER_NOT_IMPLEMENTED.
+      enum:
+        - groq
+        - openai
+        - anthropic
+    VersionedResource:
+      type: object
+      description: Optimistic locking version metadata returned by mutable resources.
+      required:
+        - version
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Monotonically increasing resource version for optimistic locking.
+    ExpectedVersion:
+      type: object
+      description: Optimistic locking precondition required on state-changing resource mutations.
+      required:
+        - expectedVersion
+      properties:
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Last known version of the resource being mutated.
+    ApiErrorCode:
+      type: string
+      description: Stable machine-readable TagsFlow error code catalog.
+      enum:
+        - VALIDATION_ERROR
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - RESOURCE_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - RESOURCE_VERSION_CONFLICT
+        - WORKSPACE_CAPACITY_EXCEEDED
+        - IDEMPOTENCY_KEY_CONFLICT
+        - CONFLICT
+        - UNSUPPORTED_MEDIA_TYPE
+        - BUSINESS_RULE_VIOLATION
+        - RATE_LIMIT_EXCEEDED
+        - INTERNAL_SERVER_ERROR
+        - PROVIDER_NOT_IMPLEMENTED
+        - UPSTREAM_SERVICE_ERROR
+    ProblemFieldError:
+      type: object
+      description: Field-level validation error without echoing rejected values.
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          minLength: 1
+          description: Dotted path or parameter name identifying the invalid field.
+        message:
+          type: string
+          minLength: 1
+          description: Safe, human-readable validation message.
+        code:
+          type: string
+          description: Optional stable validation rule code.
+    ProblemDetail:
+      type: object
+      description: RFC 9457 Problem Details envelope with TagsFlow extensions.
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - code
+        - correlationId
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Stable problem type URI (urn:tagsflow:problem:<slug>).
+        title:
+          type: string
+          description: Short, safe summary of the problem type.
+        status:
+          type: integer
+          format: int32
+          minimum: 400
+          maximum: 599
+          description: HTTP status code generated for this problem occurrence.
+        detail:
+          type: string
+          description: Safe explanation specific to this problem occurrence.
+        instance:
+          type: string
+          description: Request path without query string identifying the occurrence.
+        code:
+          $ref: "#/components/schemas/ApiErrorCode"
+        correlationId:
+          type: string
+          description: Correlation identifier matching the X-Correlation-Id header.
+        fieldErrors:
+          type: array
+          description: Optional list of field-level validation violations.
+          items:
+            $ref: "#/components/schemas/ProblemFieldError"
+  responses:
+    BadRequestProblem:
+      description: Bad Request — schema validation failure or malformed payload.
+      headers:
+        X-Correlation-Id:
+          $ref: "#/components/headers/X-Correlation-Id"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    UnauthorizedProblem:
+      description: Unauthorized — missing or expired authenticated session.
+      headers:
+        X-Correlation-Id:
+          $ref: "#/components/headers/X-Correlation-Id"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    ForbiddenProblem:
+      description: Forbidden — insufficient role, policy restriction, or CSRF failure.
+      headers:
+        X-Correlation-Id:
+          $ref: "#/components/headers/X-Correlation-Id"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    NotFoundProblem:
+      description: Not Found — resource does not exist or is outside authorized scope.
+      headers:
+        X-Correlation-Id:
+          $ref: "#/components/headers/X-Correlation-Id"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    MethodNotAllowedProblem:
+      description: Method Not Allowed — HTTP method is not supported on this route.
+      headers:
+        X-Correlation-Id:
+          $ref: "#/components/headers/X-Correlation-Id"
+        Allow:
+          description: Comma-separated list of HTTP methods supported by the target resource (RFC 9110).
+          required: false
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    ConflictProblem:
+      description: Conflict — version conflict, capacity limit, idempotency conflict, or domain conflict.
+      headers:
+        X-Correlation-Id:
+          $ref: "#/components/headers/X-Correlation-Id"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    UnsupportedMediaTypeProblem:
+      description: Unsupported Media Type — request Content-Type is not supported.
+      headers:
+        X-Correlation-Id:
+          $ref: "#/components/headers/X-Correlation-Id"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    UnprocessableEntityProblem:
+      description: Unprocessable Content — syntactically valid request violates a domain business rule.
+      headers:
+        X-Correlation-Id:
+          $ref: "#/components/headers/X-Correlation-Id"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    TooManyRequestsProblem:
+      description: Too Many Requests — rate limit exceeded.
+      headers:
+        X-Correlation-Id:
+          $ref: "#/components/headers/X-Correlation-Id"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    InternalServerErrorProblem:
+      description: Internal Server Error — sanitized unexpected backend failure.
+      headers:
+        X-Correlation-Id:
+          $ref: "#/components/headers/X-Correlation-Id"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    NotImplementedProblem:
+      description: Not Implemented — reserved capability or AI provider not enabled in Cloud MVP.
+      headers:
+        X-Correlation-Id:
+          $ref: "#/components/headers/X-Correlation-Id"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    BadGatewayProblem:
+      description: Bad Gateway — normalized upstream service failure.
+      headers:
+        X-Correlation-Id:
+          $ref: "#/components/headers/X-Correlation-Id"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"

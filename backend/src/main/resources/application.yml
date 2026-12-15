@@ -28,5 +28,7 @@ springdoc:
     enabled: false
 
 tagsflow:
+  openapi:
+    serve-canonical-spec: false
   security:
     strict-secrets: false

@@ -12,6 +12,10 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * Central sanitizer that hides sensitive values (API keys, JWTs, passwords, cookies,
+ * authorization headers, and raw AI prompts or responses) before they reach logs or HTTP responses.
+ */
 public final class SensitiveDataRedactor {
 
     public static final String REDACTED_PLACEHOLDER = "[REDACTED]";
@@ -87,6 +91,9 @@ public final class SensitiveDataRedactor {
     private SensitiveDataRedactor() {
     }
 
+    /**
+     * Replaces any detected secret, credential, or raw AI payload in the input text with {@code [REDACTED]}.
+     */
     public static String redact(String input) {
         if (input == null || input.isEmpty()) {
             return input;
@@ -98,6 +105,9 @@ public final class SensitiveDataRedactor {
         return sanitized;
     }
 
+    /**
+     * Finds and redacts raw AI prompt or response fields in both JSON and plain text inputs.
+     */
     private static String redactAiPayloads(String input) {
         boolean startsWithJson = JSON_ROOT.matcher(input).lookingAt();
         if (startsWithJson) {
@@ -117,6 +127,9 @@ public final class SensitiveDataRedactor {
         return input.substring(0, field.end()) + (incompleteJsonField ? JSON_REDACTED_VALUE : REDACTED_PLACEHOLDER);
     }
 
+    /**
+     * Walks through a JSON document using a streaming parser to redact AI payload values without breaking the JSON structure.
+     */
     private static String redactJsonAiPayloads(String input) {
         int firstSensitiveValue = -1;
         try (JsonParser parser = DIAGNOSTIC_JSON.createParser(input)) {
@@ -165,6 +178,9 @@ public final class SensitiveDataRedactor {
         return firstSensitiveValue < 0 ? null : input.substring(0, firstSensitiveValue) + JSON_REDACTED_VALUE;
     }
 
+    /**
+     * Redacts entire JSON objects or arrays assigned to sensitive keys (such as nested headers or secrets).
+     */
     private static String redactContainerValues(String input) {
         Matcher matcher = CONTAINER_KEY_PREFIX.matcher(input);
         if (!matcher.find()) {
@@ -192,6 +208,9 @@ public final class SensitiveDataRedactor {
         return out.toString();
     }
 
+    /**
+     * Finds the closing index of a JSON object ({@code {...}}) or array ({@code [...]}) while respecting escaped strings.
+     */
     private static int findContainerEnd(String input, int start) {
         int braceDepth = 0;
         int bracketDepth = 0;
@@ -228,6 +247,9 @@ public final class SensitiveDataRedactor {
         return input.length();
     }
 
+    /**
+     * Builds the immutable list of regex rules for private keys, Groq/JWT tokens, sensitive headers, and key-value secrets.
+     */
     private static List<RedactionRule> buildRules() {
         List<RedactionRule> rules = new ArrayList<>();
         rules.add(new RedactionRule(
@@ -251,6 +273,9 @@ public final class SensitiveDataRedactor {
         return List.copyOf(rules);
     }
 
+    /**
+     * Creates double-quoted, single-quoted, and unquoted redaction rules for a group of sensitive key names.
+     */
     private static List<RedactionRule> keyValueRules(String keyMatcher, String unquotedValuePattern) {
         String keyPrefix = "(?i)([\"']?" + keyMatcher + "[\"']?\\s*+[:=]\\s*+)";
         return List.of(

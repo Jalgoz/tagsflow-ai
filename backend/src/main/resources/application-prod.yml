@@ -23,6 +23,8 @@ springdoc:
     enabled: false
 
 tagsflow:
+  openapi:
+    serve-canonical-spec: false
   security:
     strict-secrets: true
     database-password: ${DB_PASSWORD:}
