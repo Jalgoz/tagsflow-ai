@@ -95,6 +95,11 @@ You **orchestrate** — you do **not** bypass specialist agents or approve your 
        2. **Qué se puede hacer / probar ahora:** concrete capabilities, commands, or next actions unlocked right now.
        3. **Hallazgos detallados (`Code Reviewer` y `Security Reviewer`):** never compress findings into cryptic 1-line labels — explain every `Blocker` and `Major` finding (and key `Minor` ones) with: **Qué es** (`archivo:línea`), **Por qué ocurre**, **Qué debería pasar**, **Qué pasa hoy o qué podría pasar** (real impact/exploit), and **Cómo se debe arreglar**.
        4. **Qué sigue a continuación.**
+     - **Mandatory Plain-Language Final Delivery Summary:** At the end of EVERY completed implementation, ALWAYS close with a clear, practical guide in plain language covering:
+       1. **Qué agregamos y por qué:** human explanation of each capability built and the problem it solves (not just a list of filenames).
+       2. **Qué puede hacer la aplicación ahora:** concrete summary of what works today in frontend and/or backend (and what is still deferred to later phases).
+       3. **Cómo probarlo vos mismo paso a paso:** actionable manual steps with exact ready-to-run `curl.exe` terminal commands and/or Postman request details (method, URL, headers, body when applicable) and the exact expected visible result.
+       4. **Qué sigue:** next concrete step (e.g., commit, PR, or next phase).
 
 5. **Bounded Retries, Architect Rescue, Recovery & Escalation**
    - Maintain recoverable local state in `.harness/runs/<run-id>/state.json` (matching `.harness/schemas/run-state.schema.json`) and honest telemetry in `.harness/runs/<run-id>/metrics.json` (matching `.harness/schemas/run-metrics.schema.json`).

@@ -47,6 +47,7 @@ The product contract is maintained in the root OpenSpec workspace, specifically 
 ## Quality and operations
 
 - Use JUnit 6.1.2, AssertJ, Mockito, Testcontainers with PostgreSQL (not H2), WireMock for external HTTP simulation, and Spring Modulith boundary tests.
+- Document every Java class, interface, record, enum, and non-trivial method (including private helpers when helpful) with concise Javadoc (`/** ... */`) in clear, plain B2-level English explaining what it does and its role in the architecture.
 - Local dependencies will use Docker Compose for PostgreSQL and Keycloak. No production secrets or personal credentials may be committed.
 - Production starts with one region and one application instance. Hosting selection remains a later Phase 13 decision.
 - Local development requires no paid licenses; production is not assumed permanently free.

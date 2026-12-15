@@ -14,6 +14,7 @@ Load this reference **only** when implementing slices under `backend/`.
 - `domain` package MUST NOT import Spring, JPA/Jakarta Persistence, Jackson, HTTP/Servlet, Keycloak, Groq, or PostgreSQL classes.
 - `shared` contains only small cross-cutting primitives — never business rules or shortcuts across modules.
 - Enforce boundaries with Spring Modulith verification tests (including negative tests proving forbidden cross-module imports fail).
+- **Mandatory Javadoc (English, B2 level):** Document every production Java class, interface, record, enum, and method (including non-trivial private helpers) with concise Javadoc (`/** ... */`) in clear, plain B2-level English explaining what it does. Always write code comments in English.
 
 ## 3. API, Persistence & Concurrency Standards
 - REST lives under `/api/v1`; canonical OpenAPI 3.1 contract lives under `backend/`.
